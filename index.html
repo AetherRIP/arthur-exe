@@ -32,8 +32,17 @@
 
   <script>
     // The site works without JavaScript. These classes only enable the entrance motion.
-    document.documentElement.classList.add('js');
-    window.setTimeout(function () { document.documentElement.classList.add('is-loaded'); }, 2500);
+    (function () {
+      var root = document.documentElement;
+      var mode = 'balanced';
+      try {
+        var saved = window.localStorage.getItem('arthur-motion-mode');
+        if (saved === 'eco' || saved === 'balanced' || saved === 'cinematic') mode = saved;
+      } catch (err) {}
+      root.setAttribute('data-motion', mode);
+      root.classList.add('js');
+      window.setTimeout(function () { root.classList.add('is-loaded'); }, 2500);
+    })();
   </script>
 </head>
 
@@ -135,11 +144,6 @@
         <span>ARTHUR.EXE</span>
       </a>
 
-      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open navigation menu">
-        <span class="nav-toggle__label" aria-hidden="true">Menu</span>
-        <span class="nav-toggle__icon" aria-hidden="true"><span></span><span></span></span>
-      </button>
-
       <nav class="nav" id="primary-nav" aria-label="Primary">
         <ul class="nav__list">
           <li><a class="nav__link is-active" href="#home" data-nav-link="home" aria-current="location"><span class="nav__bracket" aria-hidden="true">[</span><span class="nav__label">Home</span><span class="nav__bracket" aria-hidden="true">]</span></a></li>
@@ -149,6 +153,54 @@
           <li><a class="nav__link" href="#logbook" data-nav-link="logbook"><span class="nav__bracket" aria-hidden="true">[</span><span class="nav__label">Logbook</span><span class="nav__bracket" aria-hidden="true">]</span></a></li>
         </ul>
       </nav>
+
+      <div class="site-header__tools">
+        <div class="motion-control" data-motion-control>
+          <button class="motion-toggle" type="button" aria-expanded="false" aria-controls="motion-panel" aria-label="Motion mode: Balanced. Open motion settings." data-motion-toggle>
+            <svg class="motion-toggle__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <circle cx="12" cy="12" r="8.3" fill="none" stroke="currentColor" stroke-width="1.2"/>
+              <circle cx="12" cy="12" r="2.1" fill="currentColor"/>
+              <path d="M12 1.4v3.8M12 18.8v3.8M1.4 12h3.8M18.8 12h3.8" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+            </svg>
+            <span class="motion-toggle__label">Motion</span>
+            <span class="motion-toggle__value" data-motion-value>Balanced</span>
+          </button>
+
+          <div class="motion-panel" id="motion-panel" role="dialog" aria-labelledby="motion-panel-legend" hidden>
+            <fieldset class="motion-panel__set">
+              <legend class="motion-panel__legend" id="motion-panel-legend">Motion profile</legend>
+              <label class="motion-option">
+                <input type="radio" name="motion-mode" value="eco" data-motion-option>
+                <span class="motion-option__body">
+                  <span class="motion-option__name">Eco</span>
+                  <span class="motion-option__desc">Static sky. No canvas, no parallax, and only light transitions.</span>
+                </span>
+              </label>
+              <label class="motion-option">
+                <input type="radio" name="motion-mode" value="balanced" data-motion-option checked>
+                <span class="motion-option__body">
+                  <span class="motion-option__name">Balanced</span>
+                  <span class="motion-option__desc">Few stars at 30 fps. Atmospheric motion kept light. Effects start on interaction.</span>
+                </span>
+              </label>
+              <label class="motion-option">
+                <input type="radio" name="motion-mode" value="cinematic" data-motion-option>
+                <span class="motion-option__body">
+                  <span class="motion-option__name">Cinematic</span>
+                  <span class="motion-option__desc">More stars, fuller atmosphere, deeper parallax, richer interactive sequences.</span>
+                </span>
+              </label>
+            </fieldset>
+            <p class="motion-panel__note">Saved on this device. System reduced-motion settings always take priority.</p>
+          </div>
+          <span class="sr-only" role="status" aria-live="polite" id="motion-status"></span>
+        </div>
+
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open navigation menu">
+          <span class="nav-toggle__label" aria-hidden="true">Menu</span>
+          <span class="nav-toggle__icon" aria-hidden="true"><span></span><span></span></span>
+        </button>
+      </div>
     </div>
     <div class="nav-scrim" aria-hidden="true"></div>
     <span class="header-progress" aria-hidden="true"></span>
@@ -169,6 +221,42 @@
              sizes="100vw" width="1400" height="756"
              alt="A gothic mansion beneath a large violet moon, framed by dark trees and clouds."
              fetchpriority="high" decoding="async">
+        <div class="hero__stars" aria-hidden="true"></div>
+        <svg class="hero__chart" viewBox="0 0 900 620" aria-hidden="true" focusable="false">
+          <defs>
+            <g id="chart-tick"><path d="M640 22v13" fill="none" stroke="currentColor" stroke-width="1"/></g>
+          </defs>
+          <circle class="chart-ticks" cx="640" cy="250" r="228" fill="none" stroke="currentColor" stroke-width="5" stroke-dasharray="1.2 10.8"/>
+          <circle class="chart-draw" pathLength="1" cx="640" cy="250" r="190" fill="none" stroke="currentColor" stroke-width="1"/>
+          <circle class="chart-ring" cx="640" cy="250" r="140" fill="none" stroke="currentColor" stroke-width="0.8" stroke-dasharray="1.2 6.4"/>
+          <ellipse class="chart-draw chart-draw--2" pathLength="1" cx="640" cy="250" rx="250" ry="82" transform="rotate(-24 640 250)" fill="none" stroke="currentColor" stroke-width="0.9"/>
+          <path class="chart-axis" d="M380 250h520M640 0v510" fill="none" stroke="currentColor" stroke-width="0.7" stroke-dasharray="2 8"/>
+          <g class="chart-ticks">
+            <use href="#chart-tick"/>
+            <use href="#chart-tick" transform="rotate(30 640 250)"/>
+            <use href="#chart-tick" transform="rotate(60 640 250)"/>
+            <use href="#chart-tick" transform="rotate(90 640 250)"/>
+            <use href="#chart-tick" transform="rotate(120 640 250)"/>
+            <use href="#chart-tick" transform="rotate(150 640 250)"/>
+            <use href="#chart-tick" transform="rotate(180 640 250)"/>
+            <use href="#chart-tick" transform="rotate(210 640 250)"/>
+            <use href="#chart-tick" transform="rotate(240 640 250)"/>
+            <use href="#chart-tick" transform="rotate(270 640 250)"/>
+            <use href="#chart-tick" transform="rotate(300 640 250)"/>
+            <use href="#chart-tick" transform="rotate(330 640 250)"/>
+          </g>
+          <path class="chart-draw chart-draw--3" pathLength="1" d="M430 340 500 280 560 302 640 232 700 262 778 178 840 196M560 302 600 356 700 262M500 280 540 190 640 232" fill="none" stroke="currentColor" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
+          <g class="chart-stars">
+            <circle cx="430" cy="340" r="2.4"/><circle cx="500" cy="280" r="3"/><circle cx="560" cy="302" r="2.2"/><circle cx="640" cy="232" r="3.6"/><circle cx="700" cy="262" r="2.6"/><circle cx="778" cy="178" r="3"/><circle cx="840" cy="196" r="2.2"/><circle cx="600" cy="356" r="2"/><circle cx="540" cy="190" r="2.4"/>
+          </g>
+          <g class="chart-lettering">
+            <text x="640" y="70" text-anchor="middle">N</text>
+            <text x="822" y="255" text-anchor="middle">E</text>
+            <text x="640" y="442" text-anchor="middle">S</text>
+            <text x="458" y="255" text-anchor="middle">W</text>
+          </g>
+        </svg>
+        <div class="hero__shafts" aria-hidden="true"><span></span><span></span></div>
         <div class="hero__moon" aria-hidden="true"></div>
         <div class="hero__window-glow" aria-hidden="true"></div>
         <div class="hero__fog hero__fog--far" aria-hidden="true"></div>
@@ -185,6 +273,8 @@
         </svg>
         <div class="hero__veil" aria-hidden="true"></div>
         <div class="hero__atmosphere" aria-hidden="true"></div>
+        <div class="hero__scan" aria-hidden="true"></div>
+        <div class="hero__reticle" aria-hidden="true"><span></span></div>
         <div class="hero__pointer-light" aria-hidden="true"></div>
       </div>
 
@@ -234,7 +324,7 @@
         <span class="hero__scroll-label">Scroll</span>
         <span class="hero__scroll-track" aria-hidden="true"></span>
       </a>
-      <p class="sr-only" role="status" id="hero-status"></p>
+      <p class="sr-only" role="status" aria-live="polite" id="hero-status"></p>
     </section>
 
     <div class="section-rule" data-reveal="fade" data-pause-offscreen aria-hidden="true">
@@ -342,14 +432,16 @@
                      sizes="(max-width: 640px) calc(100vw - 2.5rem), (max-width: 979px) 300px, 390px"
                      width="800" height="533" loading="lazy" decoding="async"
                      alt="A luminous lavender spiral galaxy turning in deep space.">
-                <span class="project-card__fx" aria-hidden="true">
-                  <span class="fx-orbits">
-                    <span class="fx-orbit-glow"></span>
-                    <span class="fx-ring fx-ring--1"></span>
-                    <span class="fx-ring fx-ring--2"></span>
-                    <span class="fx-ring fx-ring--3"></span>
-                    <span class="fx-planet"><span></span></span>
-                  </span>
+                <span class="project-card__fx project-card__fx--orbital" aria-hidden="true">
+                  <span class="fx-orbit-glow"></span>
+                  <span class="fx-ring fx-ring--1"></span>
+                  <span class="fx-ring fx-ring--2"></span>
+                  <span class="fx-ring fx-ring--3"></span>
+                  <span class="fx-orbit fx-orbit--a"><span class="fx-satellite"></span></span>
+                  <span class="fx-orbit fx-orbit--b"><span class="fx-satellite fx-satellite--b"></span></span>
+                  <span class="fx-planet"><span></span></span>
+                  <span class="fx-deploy"></span>
+                  <span class="fx-tag">Orbital field</span>
                 </span>
                 <span class="project-card__plate">Project I</span>
                 <svg class="project-card__sigil" aria-hidden="true"><use href="#sigil-aether"/></svg>
@@ -376,11 +468,35 @@
                      sizes="(max-width: 640px) calc(100vw - 2.5rem), (max-width: 979px) 300px, 390px"
                      width="800" height="533" loading="lazy" decoding="async"
                      alt="A violet-lit computer workspace at night with a monitor showing abstract lines of code and a glowing neural constellation.">
-                <span class="project-card__fx" aria-hidden="true">
+                <span class="project-card__fx project-card__fx--scan" aria-hidden="true">
                   <span class="fx-grid"></span>
-                  <span class="fx-data fx-data--left"></span>
-                  <span class="fx-data fx-data--right"></span>
+                  <svg class="fx-network" viewBox="0 0 400 267" preserveAspectRatio="xMidYMid slice" focusable="false">
+                    <g class="fx-link-base">
+                      <path d="M64 190 132 104 206 148 278 78 334 164"/>
+                      <path d="M132 104 204 52 278 78"/>
+                      <path d="M206 148 204 52"/>
+                      <path d="M64 190 206 148"/>
+                      <path d="M334 164 206 148"/>
+                    </g>
+                    <g class="fx-link-pulse">
+                      <path pathLength="1" d="M64 190 132 104 206 148"/>
+                      <path pathLength="1" d="M204 52 278 78 334 164"/>
+                      <path pathLength="1" d="M206 148 278 78"/>
+                      <path pathLength="1" d="M132 104 64 190"/>
+                      <path pathLength="1" d="M206 148 334 164"/>
+                    </g>
+                    <g class="fx-nodes">
+                      <circle cx="64" cy="190" r="3"/>
+                      <circle cx="132" cy="104" r="3.6"/>
+                      <circle cx="204" cy="52" r="2.6"/>
+                      <circle cx="206" cy="148" r="4.6"/>
+                      <circle cx="278" cy="78" r="3.2"/>
+                      <circle cx="334" cy="164" r="2.8"/>
+                    </g>
+                  </svg>
                   <span class="fx-scan"></span>
+                  <span class="fx-reticle"></span>
+                  <span class="fx-tag">Signal map</span>
                 </span>
                 <span class="project-card__plate">Project II</span>
                 <svg class="project-card__sigil" aria-hidden="true"><use href="#sigil-aetrix"/></svg>
@@ -407,12 +523,15 @@
                      sizes="(max-width: 640px) calc(100vw - 2.5rem), (max-width: 979px) 300px, 390px"
                      width="800" height="533" loading="lazy" decoding="async"
                      alt="A violet city skyline at dusk with a tall spire and reflections on calm water.">
-                <span class="project-card__fx" aria-hidden="true">
+                <span class="project-card__fx project-card__fx--horizon" aria-hidden="true">
                   <span class="fx-sky"></span>
                   <span class="fx-mist"></span>
-                  <svg class="fx-birds" viewBox="0 0 70 24" aria-hidden="true" focusable="false">
+                  <span class="fx-horizon-line"></span>
+                  <span class="fx-city-lights"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                  <svg class="fx-birds" viewBox="0 0 70 24" focusable="false">
                     <path d="M4 12c4-5 8-5 12 0M16 12c4-5 8-5 12 0M38 7c3-3.5 6-3.5 9 0M47 7c3-3.5 6-3.5 9 0" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
                   </svg>
+                  <span class="fx-tag">Horizon line</span>
                 </span>
                 <span class="project-card__plate">Project III</span>
                 <svg class="project-card__sigil" aria-hidden="true"><use href="#sigil-horizon"/></svg>
@@ -457,7 +576,7 @@
         </div>
         <figure class="dossier__figure">
           <span class="frame-corners" aria-hidden="true"></span>
-          <img id="dossier-image" src="assets/img/project-aether-800.webp" width="800" height="533" alt="" decoding="async">
+          <img id="dossier-image" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='533'/%3E" width="800" height="533" alt="" decoding="async">
         </figure>
       </div>
     </dialog>
@@ -498,6 +617,10 @@
               <span class="archive-tile__cue" aria-hidden="true"><svg><use href="#icon-plus"/></svg></span>
               <span class="archive-tile__note" id="shelf-note-games">
                 <span class="archive-tile__note-title">Shelf note</span>
+                <svg class="archive-tile__glyph" viewBox="0 0 132 30" aria-hidden="true" focusable="false">
+                  <path class="glyph-draw" pathLength="1" d="M6 22 28 9 52 19 78 7 104 16 126 8"/>
+                  <circle class="glyph-dot" cx="6" cy="22" r="1.8"/><circle class="glyph-dot" cx="28" cy="9" r="2.2"/><circle class="glyph-dot" cx="52" cy="19" r="1.8"/><circle class="glyph-dot" cx="78" cy="7" r="2.6"/><circle class="glyph-dot" cx="104" cy="16" r="1.8"/><circle class="glyph-dot" cx="126" cy="8" r="2.2"/>
+                </svg>
                 <span class="archive-tile__note-text">[Add favourite games or a short note]</span>
               </span>
             </button>
@@ -512,6 +635,10 @@
               <span class="archive-tile__cue" aria-hidden="true"><svg><use href="#icon-plus"/></svg></span>
               <span class="archive-tile__note" id="shelf-note-fiction">
                 <span class="archive-tile__note-title">Shelf note</span>
+                <svg class="archive-tile__glyph" viewBox="0 0 132 30" aria-hidden="true" focusable="false">
+                  <path class="glyph-draw" pathLength="1" d="M8 24c16-8 28-6 40 0 12-6 24-8 40 0V8c-16-8-28-6-40 0-12-6-24-8-40 0v16Z"/>
+                  <path class="glyph-draw glyph-draw--2" pathLength="1" d="M48 8v16M80 8c8-2 14-1 18 2M80 14c8-2 14-1 18 2M76 20c6-1 10-1 14 1M22 11c4-1 8-1 12 0M22 17c4-1 8-1 12 0"/>
+                </svg>
                 <span class="archive-tile__note-text">[Add favourite books or a short note]</span>
               </span>
             </button>
@@ -526,6 +653,11 @@
               <span class="archive-tile__cue" aria-hidden="true"><svg><use href="#icon-plus"/></svg></span>
               <span class="archive-tile__note" id="shelf-note-music">
                 <span class="archive-tile__note-title">Shelf note</span>
+                <svg class="archive-tile__glyph" viewBox="0 0 132 30" aria-hidden="true" focusable="false">
+                  <path class="glyph-draw" pathLength="1" d="M58 24c-8 0-14-4-14-9s6-9 14-9M74 24c8 0 14-4 14-9s-6-9-14-9"/>
+                  <path class="glyph-draw glyph-draw--2" pathLength="1" d="M48 27c-10-1-16-6-16-12s6-11 16-12M84 27c10-1 16-6 16-12s-6-11-16-12M66 15V5l11-3"/>
+                  <circle class="glyph-dot" cx="66" cy="15" r="2.4"/>
+                </svg>
                 <span class="archive-tile__note-text">[Add favourite music or a short note]</span>
               </span>
             </button>
@@ -541,6 +673,11 @@
               <span class="archive-tile__cue" aria-hidden="true"><svg><use href="#icon-plus"/></svg></span>
               <span class="archive-tile__note" id="shelf-note-maths">
                 <span class="archive-tile__note-title">Shelf note</span>
+                <svg class="archive-tile__glyph" viewBox="0 0 132 30" aria-hidden="true" focusable="false">
+                  <path class="glyph-draw" pathLength="1" d="M16 24 50 5l34 19H16Z"/>
+                  <circle class="glyph-draw glyph-draw--2" pathLength="1" cx="50" cy="16" r="7.5"/>
+                  <path class="glyph-draw glyph-draw--3" pathLength="1" d="M98 24a13 13 0 0 0-13-13M112 24h-8M108 20v8"/>
+                </svg>
                 <span class="archive-tile__note-text">[Add a short note]</span>
               </span>
             </button>
@@ -555,6 +692,10 @@
               <span class="archive-tile__cue" aria-hidden="true"><svg><use href="#icon-plus"/></svg></span>
               <span class="archive-tile__note" id="shelf-note-tech">
                 <span class="archive-tile__note-title">Shelf note</span>
+                <svg class="archive-tile__glyph" viewBox="0 0 132 30" aria-hidden="true" focusable="false">
+                  <path class="glyph-draw" pathLength="1" d="M6 14h26V6h24v8h20V8h24v6h16v9h-16v6H76v-7H56v9H32v-7H6"/>
+                  <circle class="glyph-dot" cx="32" cy="14" r="2"/><circle class="glyph-dot" cx="56" cy="14" r="2.4"/><circle class="glyph-dot" cx="76" cy="8" r="2"/><circle class="glyph-dot" cx="100" cy="8" r="2"/>
+                </svg>
                 <span class="archive-tile__note-text">[Add a short note]</span>
               </span>
             </button>
@@ -600,7 +741,8 @@
           <div class="logbook__list-col" data-reveal="left">
             <p class="logbook__hint">No entries yet · template rows ready for the first one</p>
 
-            <div class="log-entries" id="log-entries">
+            <div class="log-entries" id="log-entries" data-reveal="timeline">
+              <span class="log-entries__rail" aria-hidden="true"><span class="log-entries__rail-fill"></span></span>
               <details class="log-entry" id="entry-01">
                 <summary>
                   <time>[Date]</time>
@@ -672,18 +814,22 @@
     </div>
 
     <div class="container footer__main">
-      <figure class="footer__art" data-reveal="left">
-        <span class="footer__orbit footer__orbit--a" aria-hidden="true"></span>
-        <span class="footer__orbit footer__orbit--b" aria-hidden="true"></span>
-        <span class="footer__glint footer__glint--a" aria-hidden="true"></span>
-        <span class="footer__glint footer__glint--b" aria-hidden="true"></span>
-        <span class="footer__glint footer__glint--c" aria-hidden="true"></span>
-        <img src="assets/img/footer-armillary-880.webp"
-             srcset="assets/img/footer-armillary-520.webp 520w, assets/img/footer-armillary-880.webp 880w"
-             sizes="(max-width: 900px) 280px, 410px"
-             width="880" height="1184" loading="lazy" decoding="async"
-             alt="Engraving of an antique armillary sphere surrounded by night-blooming flowers and constellation lines.">
-        <span class="media-curtain" aria-hidden="true"></span>
+      <figure class="footer__art" data-reveal="left" data-armillary>
+        <button class="footer__art-btn" type="button" aria-label="Align the armillary sphere" data-armillary-button>
+          <span class="footer__orbit footer__orbit--a" aria-hidden="true"></span>
+          <span class="footer__orbit footer__orbit--b" aria-hidden="true"></span>
+          <span class="footer__glint footer__glint--a" aria-hidden="true"></span>
+          <span class="footer__glint footer__glint--b" aria-hidden="true"></span>
+          <span class="footer__glint footer__glint--c" aria-hidden="true"></span>
+          <img src="assets/img/footer-armillary-880.webp"
+               srcset="assets/img/footer-armillary-520.webp 520w, assets/img/footer-armillary-880.webp 880w"
+               sizes="(max-width: 900px) 280px, 410px"
+               width="880" height="1184" loading="lazy" decoding="async"
+               alt="Engraving of an antique armillary sphere surrounded by night-blooming flowers and constellation lines.">
+          <span class="media-curtain" aria-hidden="true"></span>
+        </button>
+        <span class="footer__art-hint" aria-hidden="true">Armillary plate · tap to align</span>
+        <p class="sr-only" role="status" aria-live="polite" id="footer-status"></p>
       </figure>
 
       <div class="footer__content">

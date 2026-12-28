@@ -1,57 +1,134 @@
 /* ==========================================================================
-   ARTHUR.EXE — interactions & cinematic motion
+   ARTHUR.EXE — interactions and observatory motion
    Vanilla JavaScript, no dependencies. Every feature checks for its elements
    first, so editing the HTML cannot break the rest of the page.
 
    Performance notes:
-   - rAF loops run only while they have work (scroll frames, pointer lerp,
-     starfield while the hero is visible).
-   - Canvas, CSS scenes and the footer pause off-screen and in hidden tabs.
-   - Pointer effects, tilt, magnetic controls and the custom cursor require a
-     fine pointer on desktop and are disabled by prefers-reduced-motion.
+   - Three motion profiles: eco, balanced (default) and cinematic. The profile
+     is stored in localStorage and mirrored on <html data-motion="...">.
+   - The hero starfield is a single loop that updates and draws at 30 fps,
+     and only while the hero is visible, the tab is open and no dialog is up.
+   - No project, library, logbook or footer effect runs while idle: CSS moves
+     them only on hover, focus or an explicit tap.
+   - Scroll work is coalesced into one rAF; section positions are cached and
+     refreshed on resize, font load and content changes (no per-frame
+     getBoundingClientRect calls).
+   - One pointer engine drives the hero parallax, reticle, tilt, magnetic
+     controls, armillary and cursor. It runs only while values are settling.
+   - prefers-reduced-motion overrides every profile.
    ========================================================================== */
 (function () {
   'use strict';
 
   var docEl = document.documentElement;
-  var reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-  var pointerFxQuery = window.matchMedia('(min-width: 861px) and (hover: hover) and (pointer: fine)');
-  var cursorQuery = window.matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine)');
-  var desktopParallaxQuery = window.matchMedia('(min-width: 861px)');
+  var MOTION_KEY = 'arthur-motion-mode';
+  var mediaReduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var mediaFine = window.matchMedia('(min-width: 861px) and (hover: hover) and (pointer: fine)');
+  var mediaCursor = window.matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine)');
+  var mediaDesktop = window.matchMedia('(min-width: 861px)');
+  var mediaHover = window.matchMedia('(hover: hover) and (pointer: fine)');
 
-  function prefersReducedMotion() { return reduceMotionQuery.matches; }
+  var PROFILES = {
+    eco: { stars: 0, starScale: 0.8, maxPixels: 0, cursor: false, parallax: 0, pointer: false, tilt: 0, magnetic: 0, logParallax: false, links: 0 },
+    balanced: { stars: 26, starScale: 0.8, maxPixels: 1400000, cursor: true, parallax: 0.55, pointer: true, tilt: 2.4, magnetic: 0.65, logParallax: true, links: 2 },
+    cinematic: { stars: 38, starScale: 0.92, maxPixels: 2300000, cursor: true, parallax: 1, pointer: true, tilt: 4.2, magnetic: 1, logParallax: true, links: 3 }
+  };
+
+  function normalizeMode(value) { return value === 'eco' || value === 'balanced' || value === 'cinematic' ? value : null; }
+  function readSavedMode() { try { return normalizeMode(window.localStorage.getItem(MOTION_KEY)); } catch (err) { return null; } }
+  function saveMode(mode) { try { window.localStorage.setItem(MOTION_KEY, mode); } catch (err) {} }
+  function clamp(value, min, max) { return value < min ? min : (value > max ? max : value); }
+  function find(selector, root) { return (root || document).querySelector(selector); }
+  function findAll(selector, root) { return Array.prototype.slice.call((root || document).querySelectorAll(selector)); }
   function onMediaChange(query, handler) {
     if (typeof query.addEventListener === 'function') query.addEventListener('change', handler);
     else if (typeof query.addListener === 'function') query.addListener(handler);
   }
-  function clamp(value, min, max) { return value < min ? min : (value > max ? max : value); }
-  function find(selector, root) { return (root || document).querySelector(selector); }
-  function findAll(selector, root) { return Array.prototype.slice.call((root || document).querySelectorAll(selector)); }
+  function prefersReducedMotion() { return mediaReduce.matches; }
 
-  /* Shared element references */
-  var header = document.getElementById('site-header');
-  var progressBar = header ? find('.header-progress', header) : null;
-  var navLinks = findAll('[data-nav-link]');
-  var navSections = findAll('[data-nav-section]');
-  var heroSection = document.getElementById('home');
-  var heroTitle = document.getElementById('hero-title');
-  var footer = document.getElementById('footer');
-  var logbookFrame = find('.logbook__frame');
-  var progressOrb = find('[data-progress-orb]');
-  var orbFill = progressOrb ? find('.progress-orb__fill', progressOrb) : null;
-  var ORB_CIRC = orbFill ? 2 * Math.PI * orbFill.r.baseVal.value : 0;
-  var dialogOpen = false;
+  var currentMode = normalizeMode(docEl.getAttribute('data-motion')) || readSavedMode() || 'balanced';
+  var motionListeners = [];
+  var resizeListeners = [];
+  var state = { pageHidden: document.hidden, heroVisible: true };
   var menuOpen = false;
-  var pageHidden = document.hidden;
-  var visibilityCallbacks = [];
+  var dialogOpen = false;
 
-  if (orbFill) {
-    orbFill.style.strokeDasharray = ORB_CIRC.toFixed(2);
-    orbFill.style.strokeDashoffset = ORB_CIRC.toFixed(2);
+  function profile() { return PROFILES[currentMode] || PROFILES.balanced; }
+  function motionActive() { return !prefersReducedMotion() && currentMode !== 'eco'; }
+
+  /* ------------------------------------------------------------------
+     Motion profile control (Eco / Balanced / Cinematic)
+     ------------------------------------------------------------------ */
+  var motionToggle = find('[data-motion-toggle]');
+  var motionPanel = document.getElementById('motion-panel');
+  var motionValue = find('[data-motion-value]');
+  var motionStatus = document.getElementById('motion-status');
+  var motionRadios = findAll('[data-motion-option]');
+  var MOTION_LABELS = { eco: 'Eco', balanced: 'Balanced', cinematic: 'Cinematic' };
+
+  function syncMotionUI() {
+    var label = MOTION_LABELS[currentMode] || 'Balanced';
+    if (motionValue) motionValue.textContent = label;
+    if (motionToggle) motionToggle.setAttribute('aria-label', 'Motion mode: ' + label + '. Open motion settings.');
+    motionRadios.forEach(function (radio) { radio.checked = radio.value === currentMode; });
+  }
+
+  function setMotionPanel(open) {
+    if (!motionToggle || !motionPanel) return;
+    motionToggle.setAttribute('aria-expanded', String(open));
+    if (open) {
+      motionPanel.removeAttribute('hidden');
+      var checked = motionRadios.filter(function (radio) { return radio.checked; })[0] || motionRadios[0];
+      if (checked) checked.focus();
+    } else {
+      motionPanel.setAttribute('hidden', '');
+    }
+  }
+
+  function applyMode(mode, options) {
+    options = options || {};
+    var next = normalizeMode(mode) || 'balanced';
+    var changed = next !== currentMode;
+    currentMode = next;
+    docEl.setAttribute('data-motion', currentMode);
+    if (options.save) saveMode(currentMode);
+    syncMotionUI();
+    if (changed) {
+      motionListeners.forEach(function (fn) {
+        try { fn(currentMode); } catch (err) {}
+      });
+    }
+    if (options.announce && motionStatus) {
+      motionStatus.textContent = 'Motion mode set to ' + (MOTION_LABELS[currentMode] || currentMode) + '.';
+    }
+  }
+
+  if (motionToggle && motionPanel) {
+    motionToggle.addEventListener('click', function () {
+      var open = motionToggle.getAttribute('aria-expanded') !== 'true';
+      if (open) setMenu(false);
+      setMotionPanel(open);
+    });
+    motionRadios.forEach(function (radio) {
+      radio.addEventListener('change', function () {
+        if (radio.checked) applyMode(radio.value, { save: true, announce: true });
+      });
+    });
+    document.addEventListener('click', function (event) {
+      if (motionToggle.getAttribute('aria-expanded') !== 'true') return;
+      if (motionToggle.parentNode && motionToggle.parentNode.contains(event.target)) return;
+      setMotionPanel(false);
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && motionToggle.getAttribute('aria-expanded') === 'true') {
+        setMotionPanel(false);
+        motionToggle.focus();
+      }
+    });
   }
 
   /* ------------------------------------------------------------------
-     Page-load entrance
+     Page-load entrance and tab visibility
      ------------------------------------------------------------------ */
   var hasLoaded = false;
   function markLoaded() {
@@ -62,19 +139,88 @@
   requestAnimationFrame(function () { requestAnimationFrame(markLoaded); });
   window.addEventListener('load', markLoaded, { once: true });
 
-  /* ------------------------------------------------------------------
-     Tab visibility: pause CSS ambience and canvas work in hidden tabs
-     ------------------------------------------------------------------ */
   document.addEventListener('visibilitychange', function () {
-    pageHidden = document.hidden;
-    docEl.classList.toggle('is-tab-hidden', pageHidden);
-    visibilityCallbacks.forEach(function (cb) { cb(pageHidden); });
+    state.pageHidden = document.hidden;
+    docEl.classList.toggle('is-tab-hidden', state.pageHidden);
+    if (state.pageHidden) resetPointerEffects();
+    syncStarfield();
   });
-  if (pageHidden) docEl.classList.add('is-tab-hidden');
+  if (state.pageHidden) docEl.classList.add('is-tab-hidden');
 
   /* ------------------------------------------------------------------
-     Header: scrolled state, reading progress, active navigation
+     Shared element references and layout cache
      ------------------------------------------------------------------ */
+  var header = document.getElementById('site-header');
+  var progressBar = header ? find('.header-progress', header) : null;
+  var navLinks = findAll('[data-nav-link]');
+  var navSections = findAll('[data-nav-section]');
+  var heroSection = document.getElementById('home');
+  var heroTitle = document.getElementById('hero-title');
+  var footer = document.getElementById('footer');
+  var logbookFrame = find('.logbook__frame');
+  var logEntriesEl = document.getElementById('log-entries');
+  var progressOrb = find('[data-progress-orb]');
+  var orbFill = progressOrb ? find('.progress-orb__fill', progressOrb) : null;
+  var ORB_CIRC = orbFill ? 2 * Math.PI * orbFill.r.baseVal.value : 0;
+  var starfield = null;
+
+  if (orbFill) {
+    orbFill.style.strokeDasharray = ORB_CIRC.toFixed(2);
+    orbFill.style.strokeDashoffset = ORB_CIRC.toFixed(2);
+  }
+
+  var layout = { vw: window.innerWidth || 1, vh: 1, docH: 1, heroH: 1, footerTop: 1e9, logTop: 0, logH: 0, frameTop: 0, frameH: 0, sections: [] };
+
+  function measureLayout() {
+    var y = window.scrollY || window.pageYOffset || 0;
+    layout.vh = window.innerHeight || 1;
+    layout.docH = docEl.scrollHeight;
+    if (heroSection) {
+      var hr = heroSection.getBoundingClientRect();
+      layout.heroH = hr.height;
+    }
+    if (footer) layout.footerTop = footer.getBoundingClientRect().top + y;
+    if (logEntriesEl) {
+      var lr = logEntriesEl.getBoundingClientRect();
+      layout.logTop = lr.top + y;
+      layout.logH = lr.height;
+    }
+    if (logbookFrame) {
+      var fr = logbookFrame.getBoundingClientRect();
+      layout.frameTop = fr.top + y;
+      layout.frameH = fr.height;
+    }
+    layout.sections = navSections.map(function (el) {
+      var rect = el.getBoundingClientRect();
+      return { el: el, top: rect.top + y, height: rect.height };
+    });
+  }
+
+  var layoutTick = false;
+  function requestLayout() {
+    if (layoutTick) return;
+    layoutTick = true;
+    requestAnimationFrame(function () {
+      layoutTick = false;
+      measureLayout();
+      requestScrollFrame();
+      for (var i = 0; i < resizeListeners.length; i++) resizeListeners[i]();
+    });
+  }
+
+  /* ------------------------------------------------------------------
+     Scroll engine: header state, progress, orb, hero parallax,
+     section scenes, logbook timeline and image parallax.
+     ------------------------------------------------------------------ */
+  var scrollTicking = false;
+  var lastOrbOffset = -1;
+  var orbVisible = false;
+  var lastScrolled = null;
+  var lastHeroShift = null;
+  var lastLogProgress = -1;
+  var lastFrameShift = null;
+  var sceneState = [];
+
   function setActiveNav(id) {
     navLinks.forEach(function (link) {
       var active = link.getAttribute('data-nav-link') === id;
@@ -84,63 +230,18 @@
     });
   }
 
-  var sceneEls = findAll('[data-scene]');
-  var scrollTicking = false;
-  var lastOrbOffset = -1;
-  var orbVisible = false;
-
-  function updateHeroFrame(vh) {
-    if (!heroSection) return;
-    if (prefersReducedMotion()) {
-      heroSection.style.removeProperty('--hero-shift');
-      return;
-    }
-    var rect = heroSection.getBoundingClientRect();
-    if (rect.bottom > -120 && rect.top < vh) {
-      var p = clamp(-rect.top / Math.max(1, rect.height), 0, 1);
-      heroSection.style.setProperty('--hero-shift', (p * 44).toFixed(2));
-    }
-  }
-
-  function updateScenes(vh) {
-    for (var i = 0; i < sceneEls.length; i++) {
-      var el = sceneEls[i];
-      var rect = el.getBoundingClientRect();
-      if (rect.bottom < -80 || rect.top > vh + 80) continue;
-      var span = vh / 2 + rect.height / 2;
-      var p = clamp((rect.top + rect.height / 2 - vh / 2) / Math.max(1, span), -1, 1);
-      var a = 1 - Math.abs(p);
-      el.style.setProperty('--scene-p', p.toFixed(3));
-      el.style.setProperty('--scene-a', a.toFixed(3));
-    }
-  }
-
-  function updateLogParallax(vh) {
-    if (!logbookFrame) return;
-    if (prefersReducedMotion() || !desktopParallaxQuery.matches) {
-      logbookFrame.style.removeProperty('--log-shift');
-      docEl.classList.remove('has-parallax');
-      return;
-    }
-    var rect = logbookFrame.getBoundingClientRect();
-    if (rect.bottom > -120 && rect.top < vh + 120) {
-      docEl.classList.add('has-parallax');
-      var center = (rect.top + rect.height / 2 - vh / 2) / vh;
-      var shift = clamp(center, -1, 1) * 15;
-      logbookFrame.style.setProperty('--log-shift', shift.toFixed(1));
-    } else {
-      docEl.classList.remove('has-parallax');
-    }
-  }
-
   function updateScrollFrame() {
     scrollTicking = false;
     var y = window.scrollY || window.pageYOffset || 0;
-    var vh = window.innerHeight || 1;
-    var max = Math.max(1, docEl.scrollHeight - vh);
+    var vh = layout.vh;
+    var max = Math.max(1, layout.docH - vh);
     var progress = clamp(y / max, 0, 1);
 
-    if (header) header.classList.toggle('is-scrolled', y > 24);
+    var scrolled = y > 24;
+    if (header && scrolled !== lastScrolled) {
+      lastScrolled = scrolled;
+      header.classList.toggle('is-scrolled', scrolled);
+    }
     if (progressBar) progressBar.style.transform = 'scaleX(' + progress.toFixed(4) + ')';
 
     if (progressOrb) {
@@ -149,17 +250,76 @@
         lastOrbOffset = offset;
         if (orbFill) orbFill.style.strokeDashoffset = offset.toFixed(2);
       }
-      var footerTop = footer ? footer.getBoundingClientRect().top : Infinity;
-      var showOrb = y > vh * 0.85 && footerTop > vh * 0.72 && !dialogOpen && !menuOpen;
+      var showOrb = y > vh * 0.85 && (layout.footerTop - y) > vh * 0.72 && !dialogOpen && !menuOpen;
       if (showOrb !== orbVisible) {
         orbVisible = showOrb;
         progressOrb.classList.toggle('is-visible', showOrb);
       }
     }
 
-    updateHeroFrame(vh);
-    updateScenes(vh);
-    updateLogParallax(vh);
+    /* Hero image parallax (off in Eco and reduced motion) */
+    if (heroSection) {
+      var parallax = motionActive() ? profile().parallax : 0;
+      if (parallax > 0 && y < layout.heroH + 200) {
+        var hp = clamp(y / Math.max(1, layout.heroH), 0, 1);
+        var shift = (hp * 44 * parallax).toFixed(2);
+        if (shift !== lastHeroShift) {
+          lastHeroShift = shift;
+          heroSection.style.setProperty('--hero-shift', shift);
+        }
+      } else if (lastHeroShift !== null) {
+        lastHeroShift = null;
+        heroSection.style.removeProperty('--hero-shift');
+      }
+    }
+
+    /* Section scenes: watermark and orbit drift */
+    for (var i = 0; i < layout.sections.length; i++) {
+      var s = layout.sections[i];
+      var top = s.top - y;
+      var bottom = top + s.height;
+      if (bottom < -80 || top > vh + 80) continue;
+      var span = vh / 2 + s.height / 2;
+      var sp = clamp((top + s.height / 2 - vh / 2) / Math.max(1, span), -1, 1);
+      var sa = 1 - Math.abs(sp);
+      var prev = sceneState[i];
+      if (!prev || Math.abs(sp - prev.p) > 0.004 || Math.abs(sa - prev.a) > 0.004) {
+        sceneState[i] = { p: sp, a: sa };
+        s.el.style.setProperty('--scene-p', sp.toFixed(3));
+        s.el.style.setProperty('--scene-a', sa.toFixed(3));
+      }
+    }
+
+    /* Logbook: timeline rail draws with scroll; image drifts slightly */
+    if (logEntriesEl && layout.logH > 0) {
+      var logNear = y + vh > layout.logTop - 200 && y < layout.logTop + layout.logH + 200;
+      if (logNear && motionActive()) {
+        var lp = clamp((y + vh * 0.75 - layout.logTop) / Math.max(1, layout.logH + vh * 0.3), 0, 1);
+        var lpR = Math.round(lp * 1000) / 1000;
+        if (lpR !== lastLogProgress) {
+          lastLogProgress = lpR;
+          logEntriesEl.style.setProperty('--log-progress', lpR.toFixed(3));
+        }
+      } else if (lastLogProgress !== -1) {
+        lastLogProgress = -1;
+        logEntriesEl.style.removeProperty('--log-progress');
+      }
+    }
+    if (logbookFrame && layout.frameH > 0) {
+      var frameTop = layout.frameTop - y;
+      var frameNear = frameTop + layout.frameH > -120 && frameTop < vh + 120;
+      if (motionActive() && profile().logParallax && frameNear) {
+        var center = (frameTop + layout.frameH / 2 - vh / 2) / Math.max(1, vh);
+        var fshift = (clamp(center, -1, 1) * 12).toFixed(1);
+        if (fshift !== lastFrameShift) {
+          lastFrameShift = fshift;
+          logbookFrame.style.setProperty('--log-shift', fshift);
+        }
+      } else if (lastFrameShift !== null) {
+        lastFrameShift = null;
+        logbookFrame.style.removeProperty('--log-shift');
+      }
+    }
   }
 
   function requestScrollFrame() {
@@ -169,7 +329,14 @@
   }
 
   window.addEventListener('scroll', requestScrollFrame, { passive: true });
-  window.addEventListener('resize', requestScrollFrame, { passive: true });
+  window.addEventListener('resize', requestLayout, { passive: true });
+  if ('ResizeObserver' in window) {
+    var layoutObserver = new ResizeObserver(requestLayout);
+    layoutObserver.observe(document.body);
+  }
+  if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === 'function') {
+    document.fonts.ready.then(requestLayout);
+  }
 
   if ('IntersectionObserver' in window && navSections.length) {
     var navObserver = new IntersectionObserver(function (entries) {
@@ -180,9 +347,7 @@
     navSections.forEach(function (section) { navObserver.observe(section); });
   }
 
-  /* ------------------------------------------------------------------
-     Pause CSS ambience when a scene leaves the viewport
-     ------------------------------------------------------------------ */
+  /* Pause CSS ambience inside off-screen scenes */
   var pauseTargets = findAll('[data-pause-offscreen]');
   if ('IntersectionObserver' in window && pauseTargets.length) {
     var pauseObserver = new IntersectionObserver(function (entries) {
@@ -194,10 +359,43 @@
   }
 
   /* ------------------------------------------------------------------
-     Smooth section-to-section scrolling (rAF, cancellable, instant when
-     reduced motion is requested). Native hash links still work without JS.
+     Scroll reveals (reveal once). Reduced motion shows everything.
+     ------------------------------------------------------------------ */
+  var revealEls = findAll('[data-reveal]');
+  var revealObserver = null;
+
+  function showAllReveals() {
+    revealEls.forEach(function (el) { el.classList.add('is-visible'); });
+  }
+
+  function setupReveals() {
+    if (prefersReducedMotion() || !('IntersectionObserver' in window)) {
+      showAllReveals();
+      if (revealObserver) { revealObserver.disconnect(); revealObserver = null; }
+      return;
+    }
+    if (!revealObserver) {
+      revealObserver = new IntersectionObserver(function (entries, observer) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { rootMargin: '0px 0px -7% 0px', threshold: 0.12 });
+    }
+    revealEls.forEach(function (el) {
+      if (!el.classList.contains('is-visible')) revealObserver.observe(el);
+    });
+  }
+  docEl.classList.add('js-ready');
+  setupReveals();
+
+  /* ------------------------------------------------------------------
+     Smooth in-page scrolling (rAF, cancellable, instant when reduced)
      ------------------------------------------------------------------ */
   var scrollAnim = null;
+  var scrollOffsetCache = null;
 
   function cancelScrollAnim() {
     if (!scrollAnim) return;
@@ -208,6 +406,14 @@
 
   function easeInOutCubic(t) {
     return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  }
+
+  function scrollOffsetTop() {
+    if (scrollOffsetCache === null) {
+      var pad = parseFloat(getComputedStyle(docEl).scrollPaddingTop);
+      scrollOffsetCache = isNaN(pad) ? 84 : pad;
+    }
+    return scrollOffsetCache;
   }
 
   function scrollToY(targetY, options) {
@@ -248,16 +454,11 @@
 
   window.addEventListener('wheel', cancelScrollAnim, { passive: true });
   window.addEventListener('touchstart', cancelScrollAnim, { passive: true });
-  window.addEventListener('keydown', function (event) {
+  document.addEventListener('keydown', function (event) {
     if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].indexOf(event.key) !== -1) {
       cancelScrollAnim();
     }
   });
-
-  function scrollOffsetTop() {
-    var pad = parseFloat(getComputedStyle(docEl).scrollPaddingTop);
-    return isNaN(pad) ? 84 : pad;
-  }
 
   function focusAfterScroll(target, hash) {
     var focusEl = null;
@@ -314,21 +515,22 @@
   var primaryNav = document.getElementById('primary-nav');
   var navScrim = find('.nav-scrim');
 
-  if (navToggle && primaryNav && header) {
+  function setMenu(open) {
+    if (!navToggle || !primaryNav || !header) return;
+    menuOpen = open;
+    primaryNav.classList.toggle('is-open', open);
+    header.classList.toggle('menu-open', open);
+    docEl.classList.toggle('menu-open', open);
+    navToggle.setAttribute('aria-expanded', String(open));
+    navToggle.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
     var navLabel = find('.nav-toggle__label', navToggle);
-    var desktopQuery = window.matchMedia('(min-width: 861px)');
+    if (navLabel) navLabel.textContent = open ? 'Close' : 'Menu';
+    if (open) setMotionPanel(false);
+    requestScrollFrame();
+    syncStarfield();
+  }
 
-    var setMenu = function (open) {
-      menuOpen = open;
-      primaryNav.classList.toggle('is-open', open);
-      header.classList.toggle('menu-open', open);
-      docEl.classList.toggle('menu-open', open);
-      navToggle.setAttribute('aria-expanded', String(open));
-      navToggle.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
-      if (navLabel) navLabel.textContent = open ? 'Close' : 'Menu';
-      requestScrollFrame();
-    };
-
+  if (navToggle && primaryNav && header) {
     navToggle.addEventListener('click', function () {
       setMenu(navToggle.getAttribute('aria-expanded') !== 'true');
     });
@@ -350,521 +552,13 @@
         navToggle.focus();
       }
     });
-    onMediaChange(desktopQuery, function (event) {
+    onMediaChange(mediaDesktop, function (event) {
       if (event.matches) setMenu(false);
     });
   }
 
   /* ------------------------------------------------------------------
-     Scroll reveals
-     ------------------------------------------------------------------ */
-  var revealEls = findAll('[data-reveal]');
-  function showAllReveals() {
-    revealEls.forEach(function (el) { el.classList.add('is-visible'); });
-  }
-  docEl.classList.add('js-ready');
-
-  if (prefersReducedMotion() || !('IntersectionObserver' in window)) {
-    showAllReveals();
-  } else {
-    var revealObserver = new IntersectionObserver(function (entries, observer) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible');
-          observer.unobserve(entry.target);
-        }
-      });
-    }, { rootMargin: '0px 0px -7% 0px', threshold: 0.12 });
-
-    revealEls.forEach(function (el) {
-      if (el.classList.contains('section-rule') || el.classList.contains('logbook__media')) {
-        revealObserver.observe(el);
-      } else {
-        revealObserver.observe(el);
-      }
-    });
-
-    onMediaChange(reduceMotionQuery, function (event) {
-      if (event.matches) {
-        showAllReveals();
-        revealObserver.disconnect();
-      }
-    });
-  }
-
-  /* ------------------------------------------------------------------
-     Pointer spotlight + hero depth parallax (desktop, fine pointer only).
-     The rAF loop runs only while the pointer moves or values settle.
-     ------------------------------------------------------------------ */
-  var pointerTarget = { x: 0, y: 0, px: 0, py: 0 };
-  var pointerCurrent = { x: 0, y: 0, px: 0, py: 0 };
-  var pointerActive = false;
-  var pointerRaf = 0;
-
-  function pointerFxAllowed() { return pointerFxQuery.matches && !prefersReducedMotion(); }
-
-  function pointerTick() {
-    pointerRaf = 0;
-    var c = pointerCurrent, t = pointerTarget;
-    c.x += (t.x - c.x) * 0.14;
-    c.y += (t.y - c.y) * 0.14;
-    c.px += (t.px - c.px) * 0.08;
-    c.py += (t.py - c.py) * 0.08;
-
-    if (heroSection) {
-      heroSection.style.setProperty('--lx', c.x.toFixed(1) + 'px');
-      heroSection.style.setProperty('--ly', c.y.toFixed(1) + 'px');
-      heroSection.style.setProperty('--px', c.px.toFixed(3));
-      heroSection.style.setProperty('--py', c.py.toFixed(3));
-    }
-
-    var dx = Math.abs(t.x - c.x) + Math.abs(t.y - c.y);
-    var dp = Math.abs(t.px - c.px) + Math.abs(t.py - c.py);
-    if ((pointerActive && dx > 0.6) || dp > 0.004) {
-      pointerRaf = requestAnimationFrame(pointerTick);
-    }
-  }
-
-  function stopPointerLight(clearVars) {
-    pointerActive = false;
-    if (!heroSection) return;
-    heroSection.classList.remove('has-pointer');
-    if (clearVars) {
-      heroSection.style.removeProperty('--lx');
-      heroSection.style.removeProperty('--ly');
-      heroSection.style.removeProperty('--px');
-      heroSection.style.removeProperty('--py');
-    }
-  }
-
-  function resetPointerFx() {
-    stopPointerLight(true);
-    if (pointerRaf) { cancelAnimationFrame(pointerRaf); pointerRaf = 0; }
-    pointerTarget.x = pointerTarget.y = pointerTarget.px = pointerTarget.py = 0;
-    pointerCurrent.x = pointerCurrent.y = pointerCurrent.px = pointerCurrent.py = 0;
-  }
-
-  if (heroSection) {
-    heroSection.addEventListener('pointermove', function (event) {
-      if (event.pointerType === 'touch' || !pointerFxAllowed()) return;
-      var rect = heroSection.getBoundingClientRect();
-      var x = event.clientX - rect.left;
-      var y = event.clientY - rect.top;
-      pointerTarget.x = x;
-      pointerTarget.y = y;
-      pointerTarget.px = clamp((x / Math.max(1, rect.width)) * 2 - 1, -1, 1);
-      pointerTarget.py = clamp((y / Math.max(1, rect.height)) * 2 - 1, -1, 1);
-      if (!pointerActive) {
-        pointerActive = true;
-        heroSection.classList.add('has-pointer');
-      }
-      if (!pointerRaf) pointerRaf = requestAnimationFrame(pointerTick);
-    }, { passive: true });
-
-    heroSection.addEventListener('pointerleave', function () {
-      stopPointerLight(false);
-      pointerTarget.px = 0;
-      pointerTarget.py = 0;
-      if (!pointerRaf && pointerFxAllowed()) pointerRaf = requestAnimationFrame(pointerTick);
-    });
-  }
-
-  /* ------------------------------------------------------------------
-     Hero starfield: depth layers, small canvas, low particle count,
-     pauses off-screen and in hidden tabs. Reduced motion draws one frame.
-     ------------------------------------------------------------------ */
-  var triggerHeroMeteor = function () {};
-
-  function initStarfield(canvas) {
-    if (!canvas) return;
-    var ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    var TAU = Math.PI * 2;
-    var width = 0;
-    var height = 0;
-    var dpr = 1;
-    var stars = [];
-    var rafId = 0;
-    var running = false;
-    var heroVisible = true;
-    var lastTime = 0;
-    var elapsed = 0;
-    var reduce = prefersReducedMotion();
-    var meteor = null;
-    var meteorQueue = 0;
-    var nextMeteorAt = 5 + Math.random() * 6;
-    var nextBonusAt = 0;
-    var lastDraw = 0;
-    var seed = 20261228;
-
-    function rand() {
-      seed = (seed * 1664525 + 1013904223) % 4294967296;
-      return seed / 4294967296;
-    }
-
-    function spawnMeteor() {
-      meteor = {
-        x: width * (0.35 + Math.random() * 0.45),
-        y: height * (0.04 + Math.random() * 0.22),
-        vx: width * 0.26 + 170,
-        vy: 120 + Math.random() * 70,
-        age: 0,
-        life: 0.95 + Math.random() * 0.35
-      };
-    }
-
-    function seedStars() {
-      var count = clamp(Math.round((width * height) / 26000), 26, 66);
-      if (width < 700) count = Math.round(count * 0.58);
-      stars = [];
-      for (var i = 0; i < count; i++) {
-        var roll = rand();
-        var depth = roll < 0.5 ? 0 : (roll < 0.86 ? 1 : 2);
-        var dust = depth === 2 && rand() < 0.45;
-        var r = depth === 0 ? 0.4 + rand() * 0.5 : depth === 1 ? 0.7 + rand() * 0.7 : 1.1 + rand() * 0.9;
-        if (dust) r = 1.4 + rand() * 1.8;
-        stars.push({
-          nx: rand(),
-          ny: rand(),
-          px: 0,
-          py: 0,
-          depth: depth,
-          dust: dust,
-          r: r,
-          alpha: dust ? 0.1 + rand() * 0.12 : depth === 0 ? 0.28 + rand() * 0.32 : depth === 1 ? 0.42 + rand() * 0.34 : 0.62 + rand() * 0.3,
-          phase: rand() * TAU,
-          twinkle: 0.3 + rand() * (depth === 0 ? 0.5 : 0.9),
-          vx: (rand() - 0.5) * (2 + depth * 1.8),
-          vy: dust ? -(3 + rand() * 4) : -(0.45 + depth * 0.75 + rand() * 0.5),
-          parallax: depth === 0 ? 0.35 : depth === 1 ? 0.75 : dust ? 0.5 : 1.25,
-          warm: rand() > 0.66
-        });
-      }
-    }
-
-    function draw(time, forceStatic) {
-      ctx.clearRect(0, 0, width, height);
-      var t = forceStatic ? 0 : time;
-      var maxW = width + 24;
-      var maxH = height + 24;
-      var offX = forceStatic ? 0 : pointerCurrent.px * 16;
-      var offY = forceStatic ? 0 : pointerCurrent.py * 10;
-
-      for (var i = 0; i < stars.length; i++) {
-        var s = stars[i];
-        var x = (((s.nx * width + s.px + offX * s.parallax) % maxW) + maxW) % maxW - 12;
-        var y = (((s.ny * height + s.py + offY * s.parallax) % maxH) + maxH) % maxH - 12;
-        var tw = forceStatic ? 0.85 : 0.62 + 0.38 * Math.sin(t * s.twinkle + s.phase);
-        var alpha = clamp(s.alpha * tw, 0, 1);
-        var rgb = s.warm ? '232, 223, 201' : '185, 163, 227';
-
-        if (!s.dust) {
-          ctx.beginPath();
-          ctx.fillStyle = 'rgba(' + rgb + ', ' + (alpha * 0.13).toFixed(3) + ')';
-          ctx.arc(x, y, s.r * 3.1, 0, TAU);
-          ctx.fill();
-        }
-        ctx.beginPath();
-        ctx.fillStyle = 'rgba(' + rgb + ', ' + alpha.toFixed(3) + ')';
-        ctx.arc(x, y, s.r, 0, TAU);
-        ctx.fill();
-      }
-
-      if (!forceStatic && meteor) {
-        var remaining = 1 - meteor.age / meteor.life;
-        if (remaining <= 0) {
-          meteor = null;
-        } else {
-          var hx = meteor.x;
-          var hy = meteor.y;
-          var tx = hx - meteor.vx * 0.22;
-          var ty = hy - meteor.vy * 0.22;
-          var fade = Math.sin(clamp(remaining, 0, 1) * Math.PI);
-          var grad = ctx.createLinearGradient(hx, hy, tx, ty);
-          grad.addColorStop(0, 'rgba(232, 223, 201, ' + (0.85 * fade).toFixed(3) + ')');
-          grad.addColorStop(1, 'rgba(185, 163, 227, 0)');
-          ctx.strokeStyle = grad;
-          ctx.lineWidth = 1.4;
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          ctx.moveTo(hx, hy);
-          ctx.lineTo(tx, ty);
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.fillStyle = 'rgba(232, 223, 201, ' + (0.9 * fade).toFixed(3) + ')';
-          ctx.arc(hx, hy, 1.6, 0, TAU);
-          ctx.fill();
-        }
-      }
-    }
-
-    function resize() {
-      var rect = canvas.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      // Render slightly below CSS resolution: the softness suits the small stars
-      // and keeps the fill cost low on modest integrated or mobile GPUs.
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5) * 0.8;
-      width = rect.width;
-      height = rect.height;
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      seedStars();
-      draw(elapsed, true);
-      if (running) draw(elapsed, false);
-    }
-
-    function tick(now) {
-      if (!running) return;
-      if (!lastTime) lastTime = now;
-      var dt = Math.min(0.05, (now - lastTime) / 1000);
-      lastTime = now;
-      elapsed += dt;
-
-      var maxW = width + 24;
-      var maxH = height + 24;
-      for (var i = 0; i < stars.length; i++) {
-        var s = stars[i];
-        s.px = (s.px + s.vx * dt) % maxW;
-        s.py = (s.py + s.vy * dt) % maxH;
-      }
-
-      if (!meteor && elapsed > nextBonusAt && meteorQueue > 0) {
-        meteorQueue -= 1;
-        spawnMeteor();
-        nextBonusAt = elapsed + 0.7;
-      } else if (!meteor && elapsed > nextMeteorAt) {
-        spawnMeteor();
-        nextMeteorAt = elapsed + 9 + Math.random() * 11;
-      }
-      if (meteor) {
-        meteor.x += meteor.vx * dt;
-        meteor.y += meteor.vy * dt;
-        meteor.age += dt;
-      }
-
-      // Cap starfield painting at ~30 fps; the rAF loop still keeps time smoothly.
-      if (!lastDraw || now - lastDraw >= 30) {
-        lastDraw = now;
-        draw(elapsed, false);
-      }
-      rafId = requestAnimationFrame(tick);
-    }
-
-    function start() {
-      if (reduce) {
-        stop();
-        draw(0, true);
-        return;
-      }
-      if (running || !heroVisible || document.hidden) return;
-      running = true;
-      lastTime = 0;
-      lastDraw = 0;
-      rafId = requestAnimationFrame(tick);
-    }
-
-    function stop() {
-      running = false;
-      if (rafId) cancelAnimationFrame(rafId);
-      rafId = 0;
-    }
-
-    var resizeRaf = 0;
-    function requestResize() {
-      cancelAnimationFrame(resizeRaf);
-      resizeRaf = requestAnimationFrame(resize);
-    }
-
-    if ('ResizeObserver' in window) {
-      new ResizeObserver(requestResize).observe(canvas);
-    } else {
-      window.addEventListener('resize', requestResize, { passive: true });
-    }
-
-    if ('IntersectionObserver' in window) {
-      var heroObserver = new IntersectionObserver(function (entries) {
-        heroVisible = entries[0].isIntersecting;
-        if (heroVisible) start();
-        else stop();
-      }, { threshold: 0.01 });
-      heroObserver.observe(canvas);
-    }
-
-    visibilityCallbacks.push(function (isHidden) {
-      if (isHidden) stop();
-      else start();
-    });
-
-    onMediaChange(reduceMotionQuery, function (event) {
-      reduce = event.matches;
-      if (reduce) {
-        stop();
-        draw(0, true);
-      } else {
-        start();
-      }
-    });
-
-    triggerHeroMeteor = function (count) {
-      if (reduce) return;
-      meteorQueue = Math.min(4, meteorQueue + (count || 1));
-      nextBonusAt = elapsed;
-      if (!running) start();
-    };
-
-    resize();
-    start();
-  }
-
-  initStarfield(document.getElementById('hero-particles'));
-
-  /* ------------------------------------------------------------------
-     Magnetic controls (subtle pull toward the pointer)
-     ------------------------------------------------------------------ */
-  var magnetics = findAll('[data-magnetic]');
-
-  function clearMagnetic(el) {
-    el.classList.remove('is-magnet');
-    el.style.setProperty('--mag-x', '0px');
-    el.style.setProperty('--mag-y', '0px');
-  }
-
-  magnetics.forEach(function (el) {
-    el.addEventListener('pointermove', function (event) {
-      if (event.pointerType === 'touch' || !pointerFxAllowed()) return;
-      var rect = el.getBoundingClientRect();
-      var dx = event.clientX - (rect.left + rect.width / 2);
-      var dy = event.clientY - (rect.top + rect.height / 2);
-      el.classList.add('is-magnet');
-      el.style.setProperty('--mag-x', clamp(dx * 0.28, -8, 8).toFixed(1) + 'px');
-      el.style.setProperty('--mag-y', clamp(dy * 0.32, -6, 6).toFixed(1) + 'px');
-    });
-    el.addEventListener('pointerleave', function () { clearMagnetic(el); });
-    el.addEventListener('pointercancel', function () { clearMagnetic(el); });
-  });
-
-  function resetMagnetics() { magnetics.forEach(clearMagnetic); }
-
-  /* ------------------------------------------------------------------
-     Tilt cards and tiles + pointer-relative lighting
-     ------------------------------------------------------------------ */
-  var tiltEls = findAll('[data-tilt]');
-
-  function resetTilt(el) {
-    el.classList.remove('is-tilting');
-    el.style.setProperty('--rx', '0deg');
-    el.style.setProperty('--ry', '0deg');
-    el.style.setProperty('--gx', '50%');
-    el.style.setProperty('--gy', '40%');
-  }
-
-  tiltEls.forEach(function (el) {
-    el.addEventListener('pointermove', function (event) {
-      if (event.pointerType === 'touch' || !pointerFxAllowed()) return;
-      var rect = el.getBoundingClientRect();
-      var nx = clamp((event.clientX - rect.left) / Math.max(1, rect.width), 0, 1);
-      var ny = clamp((event.clientY - rect.top) / Math.max(1, rect.height), 0, 1);
-      var maxTilt = el.classList.contains('archive-tile') ? 3.2 : 4.6;
-      el.classList.add('is-tilting');
-      el.style.setProperty('--ry', ((nx - 0.5) * 2 * maxTilt).toFixed(2) + 'deg');
-      el.style.setProperty('--rx', ((0.5 - ny) * 2 * maxTilt).toFixed(2) + 'deg');
-      el.style.setProperty('--gx', (nx * 100).toFixed(1) + '%');
-      el.style.setProperty('--gy', (ny * 100).toFixed(1) + '%');
-    });
-    el.addEventListener('pointerleave', function () { resetTilt(el); });
-    el.addEventListener('pointercancel', function () { resetTilt(el); });
-  });
-
-  function resetAllTilt() { tiltEls.forEach(resetTilt); }
-
-  /* ------------------------------------------------------------------
-     Custom cursor (desktop, fine pointer, motion allowed). Native cursor
-     stays when any of those conditions is not met, and inside the dialog.
-     ------------------------------------------------------------------ */
-  function initCursor() {
-    var cursorEl = find('.cursor');
-    if (!cursorEl) return { refresh: function () {} };
-    var ring = find('.cursor__ring', cursorEl);
-    var dot = find('.cursor__dot', cursorEl);
-    var enabled = false;
-    var seenPointer = false;
-    var tx = -100, ty = -100, rx = -100, ry = -100, dx = -100, dy = -100;
-    var raf = 0;
-
-    function allowed() { return cursorQuery.matches && !prefersReducedMotion(); }
-
-    function frame() {
-      raf = 0;
-      rx += (tx - rx) * 0.2;
-      ry += (ty - ry) * 0.2;
-      dx += (tx - dx) * 0.6;
-      dy += (ty - dy) * 0.6;
-      if (ring) ring.style.transform = 'translate3d(' + rx.toFixed(1) + 'px,' + ry.toFixed(1) + 'px,0)';
-      if (dot) dot.style.transform = 'translate3d(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px,0)';
-      if (Math.abs(tx - rx) + Math.abs(ty - ry) > 0.15) raf = requestAnimationFrame(frame);
-    }
-
-    function kick() {
-      if (!raf && enabled) raf = requestAnimationFrame(frame);
-    }
-
-    window.addEventListener('pointermove', function (event) {
-      if (!enabled || event.pointerType === 'touch') return;
-      tx = event.clientX;
-      ty = event.clientY;
-      if (!seenPointer) {
-        seenPointer = true;
-        rx = tx; ry = ty; dx = tx; dy = ty;
-      }
-      cursorEl.classList.add('is-active');
-      kick();
-    }, { passive: true });
-
-    document.addEventListener('pointerover', function (event) {
-      if (!enabled) return;
-      var interactive = event.target && event.target.closest
-        ? event.target.closest('a, button, summary, [data-tilt], label')
-        : null;
-      cursorEl.classList.toggle('is-link', !!interactive);
-    });
-    window.addEventListener('pointerdown', function (event) {
-      if (enabled && event.pointerType !== 'touch') cursorEl.classList.add('is-down');
-    }, { passive: true });
-    window.addEventListener('pointerup', function () {
-      cursorEl.classList.remove('is-down');
-    }, { passive: true });
-    document.addEventListener('pointerleave', function () {
-      cursorEl.classList.remove('is-active', 'is-down');
-    });
-    document.addEventListener('pointerenter', function () {
-      if (enabled && seenPointer) cursorEl.classList.add('is-active');
-    });
-
-    function apply() {
-      enabled = allowed() && !dialogOpen;
-      docEl.classList.toggle('has-cursor', enabled);
-      if (!enabled) {
-        cursorEl.classList.remove('is-link', 'is-down', 'is-active');
-        if (raf) cancelAnimationFrame(raf);
-        raf = 0;
-      } else if (seenPointer) {
-        cursorEl.classList.add('is-active');
-        kick();
-      }
-    }
-
-    onMediaChange(cursorQuery, apply);
-    onMediaChange(reduceMotionQuery, apply);
-    apply();
-    return { refresh: apply };
-  }
-
-  var cursorFx = initCursor();
-
-  /* ------------------------------------------------------------------
-     Library shelf notes
+     Library shelf notes (click to pin, hover peeks, one open at a time)
      ------------------------------------------------------------------ */
   var tiles = findAll('.archive-tile');
 
@@ -895,8 +589,577 @@
   });
 
   /* ------------------------------------------------------------------
-     Project dossier dialog: staggered content, swap transition and a
-     JS-managed smooth close (native dialog semantics kept intact)
+     Pointer engine: hero parallax + reticle, tilt, magnetic pull,
+     armillary and custom cursor share one pointermove listener and one
+     rAF loop that stops as soon as the values settle.
+     ------------------------------------------------------------------ */
+  var heroPointer = { active: false, x: 0, y: 0 };
+  var pointerState = {
+    clientX: 0, clientY: 0, target: null, hasEvent: false, seen: false,
+    hx: 0, hy: 0, nx: 0, ny: 0, chx: 0, chy: 0, cnx: 0, cny: 0,
+    ringX: -100, ringY: -100, dotX: -100, dotY: -100, seenCursor: false,
+    heroInside: false, raf: 0
+  };
+  var activeTilt = null;
+  var activeMag = null;
+  var activeArmFigure = null;
+  var cursorEl = find('.cursor');
+  var cursorRing = cursorEl ? find('.cursor__ring', cursorEl) : null;
+  var cursorDot = cursorEl ? find('.cursor__dot', cursorEl) : null;
+  var cursorOn = false;
+
+  function pointerFxAllowed() { return motionActive() && profile().pointer && mediaFine.matches; }
+  function cursorAllowed() { return pointerFxAllowed() && profile().cursor && mediaCursor.matches && !dialogOpen; }
+
+  function resetTilt(el) {
+    if (!el) return;
+    el.classList.remove('is-tilting');
+    el.style.setProperty('--rx', '0deg');
+    el.style.setProperty('--ry', '0deg');
+    el.style.setProperty('--gx', '50%');
+    el.style.setProperty('--gy', '40%');
+  }
+  function resetMagnetic(el) {
+    if (!el) return;
+    el.classList.remove('is-magnet');
+    el.style.setProperty('--mag-x', '0px');
+    el.style.setProperty('--mag-y', '0px');
+  }
+  function resetArmillary(figure) {
+    if (!figure) return;
+    figure.classList.remove('is-touching');
+    figure.style.removeProperty('--arm-ry');
+    figure.style.removeProperty('--arm-rx');
+    figure.style.removeProperty('--arm-tx');
+    figure.style.removeProperty('--arm-ty');
+  }
+
+  function setCursorState(enabled) {
+    if (enabled === cursorOn) return;
+    cursorOn = enabled;
+    docEl.classList.toggle('has-cursor', enabled);
+    if (!enabled && cursorEl) cursorEl.classList.remove('is-link', 'is-down', 'is-active');
+  }
+
+  function resetPointerEffects() {
+    if (pointerState.raf) { cancelAnimationFrame(pointerState.raf); pointerState.raf = 0; }
+    if (activeTilt) { resetTilt(activeTilt); activeTilt = null; }
+    if (activeMag) { resetMagnetic(activeMag); activeMag = null; }
+    if (activeArmFigure) { resetArmillary(activeArmFigure); activeArmFigure = null; }
+    setCursorState(false);
+    pointerState.hasEvent = false;
+    pointerState.seenCursor = false;
+    pointerState.heroInside = false;
+    pointerState.hx = pointerState.hy = pointerState.nx = pointerState.ny = 0;
+    pointerState.chx = pointerState.chy = pointerState.cnx = pointerState.cny = 0;
+    heroPointer.active = false;
+    if (heroSection) {
+      heroSection.classList.remove('has-pointer');
+      heroSection.style.removeProperty('--lx');
+      heroSection.style.removeProperty('--ly');
+      heroSection.style.removeProperty('--px');
+      heroSection.style.removeProperty('--py');
+    }
+  }
+
+  function pointerFrame() {
+    pointerState.raf = 0;
+    if (!pointerFxAllowed()) {
+      if (pointerState.hasEvent) resetPointerEffects();
+      return;
+    }
+    var cfg = profile();
+    var evTarget = pointerState.target;
+    var cx = pointerState.clientX;
+    var cy = pointerState.clientY;
+    var y = window.scrollY || window.pageYOffset || 0;
+
+    /* ---- tilt, magnetic and armillary targets ---- */
+    var tiltEl = !dialogOpen && evTarget && evTarget.closest ? evTarget.closest('[data-tilt]') : null;
+    var magEl = evTarget && evTarget.closest ? evTarget.closest('[data-magnetic]') : null;
+    var armBtn = !dialogOpen && evTarget && evTarget.closest ? evTarget.closest('[data-armillary-button]') : null;
+    var armFigure = armBtn ? armBtn.closest('[data-armillary]') : null;
+
+    if (tiltEl !== activeTilt) {
+      if (activeTilt) resetTilt(activeTilt);
+      activeTilt = tiltEl;
+    }
+    if (magEl !== activeMag) {
+      if (activeMag) resetMagnetic(activeMag);
+      activeMag = magEl;
+    }
+    if (armFigure !== activeArmFigure) {
+      if (activeArmFigure) resetArmillary(activeArmFigure);
+      activeArmFigure = armFigure;
+    }
+
+    if (activeTilt) {
+      var tr = activeTilt.getBoundingClientRect();
+      var tnx = clamp((cx - tr.left) / Math.max(1, tr.width), 0, 1);
+      var tny = clamp((cy - tr.top) / Math.max(1, tr.height), 0, 1);
+      var maxTilt = cfg.tilt;
+      activeTilt.classList.add('is-tilting');
+      activeTilt.style.setProperty('--ry', ((tnx - 0.5) * 2 * maxTilt).toFixed(2) + 'deg');
+      activeTilt.style.setProperty('--rx', ((0.5 - tny) * 2 * maxTilt).toFixed(2) + 'deg');
+      activeTilt.style.setProperty('--gx', (tnx * 100).toFixed(1) + '%');
+      activeTilt.style.setProperty('--gy', (tny * 100).toFixed(1) + '%');
+    }
+    if (activeMag) {
+      var mr = activeMag.getBoundingClientRect();
+      var mdx = cx - (mr.left + mr.width / 2);
+      var mdy = cy - (mr.top + mr.height / 2);
+      var mk = cfg.magnetic;
+      activeMag.classList.add('is-magnet');
+      activeMag.style.setProperty('--mag-x', clamp(mdx * 0.3 * mk, -8, 8).toFixed(1) + 'px');
+      activeMag.style.setProperty('--mag-y', clamp(mdy * 0.34 * mk, -6, 6).toFixed(1) + 'px');
+    }
+    if (activeArmFigure) {
+      var ar = activeArmFigure.getBoundingClientRect();
+      var anx = clamp((cx - ar.left) / Math.max(1, ar.width), 0, 1);
+      var any = clamp((cy - ar.top) / Math.max(1, ar.height), 0, 1);
+      activeArmFigure.classList.add('is-touching');
+      activeArmFigure.style.setProperty('--arm-ry', ((anx - 0.5) * 2 * 14).toFixed(2) + 'deg');
+      activeArmFigure.style.setProperty('--arm-rx', ((any - 0.5) * 2 * -10).toFixed(2) + 'deg');
+      activeArmFigure.style.setProperty('--arm-tx', ((anx - 0.5) * 2 * 4).toFixed(2) + 'px');
+      activeArmFigure.style.setProperty('--arm-ty', ((any - 0.5) * 2 * 3).toFixed(2) + 'px');
+    }
+
+    /* ---- hero parallax, spotlight and reticle ---- */
+    var dyHero = cy + y;
+    var heroInside = !!heroSection && state.heroVisible && !dialogOpen && !menuOpen &&
+      dyHero >= 0 && dyHero <= layout.heroH && cx >= 0 && cx <= layout.vw;
+    if (heroInside) {
+      pointerState.hx = cx;
+      pointerState.hy = dyHero;
+      pointerState.nx = clamp((cx / Math.max(1, layout.vw)) * 2 - 1, -1, 1);
+      pointerState.ny = clamp((dyHero / Math.max(1, layout.heroH)) * 2 - 1, -1, 1);
+      if (!pointerState.heroInside) {
+        pointerState.heroInside = true;
+        heroSection.classList.add('has-pointer');
+      }
+    } else {
+      pointerState.nx = 0;
+      pointerState.ny = 0;
+      if (pointerState.heroInside) {
+        pointerState.heroInside = false;
+        heroSection.classList.remove('has-pointer');
+      }
+    }
+    heroPointer.active = heroInside;
+    if (heroInside) { heroPointer.x = cx; heroPointer.y = dyHero; }
+
+    if (state.heroVisible) {
+      var hk = 0.16;
+      pointerState.chx += (pointerState.hx - pointerState.chx) * hk;
+      pointerState.chy += (pointerState.hy - pointerState.chy) * hk;
+      pointerState.cnx += (pointerState.nx - pointerState.cnx) * 0.1;
+      pointerState.cny += (pointerState.ny - pointerState.cny) * 0.1;
+      heroSection.style.setProperty('--lx', pointerState.chx.toFixed(1) + 'px');
+      heroSection.style.setProperty('--ly', pointerState.chy.toFixed(1) + 'px');
+      heroSection.style.setProperty('--px', pointerState.cnx.toFixed(3));
+      heroSection.style.setProperty('--py', pointerState.cny.toFixed(3));
+    }
+
+    /* ---- custom cursor ---- */
+    var wantCursor = cursorAllowed();
+    setCursorState(wantCursor);
+    if (wantCursor && cursorEl) {
+      if (!pointerState.seenCursor) {
+        pointerState.seenCursor = true;
+        pointerState.ringX = pointerState.dotX = cx;
+        pointerState.ringY = pointerState.dotY = cy;
+      }
+      pointerState.ringX += (cx - pointerState.ringX) * 0.2;
+      pointerState.ringY += (cy - pointerState.ringY) * 0.2;
+      pointerState.dotX += (cx - pointerState.dotX) * 0.55;
+      pointerState.dotY += (cy - pointerState.dotY) * 0.55;
+      if (cursorRing) cursorRing.style.transform = 'translate3d(' + pointerState.ringX.toFixed(1) + 'px,' + pointerState.ringY.toFixed(1) + 'px,0)';
+      if (cursorDot) cursorDot.style.transform = 'translate3d(' + pointerState.dotX.toFixed(1) + 'px,' + pointerState.dotY.toFixed(1) + 'px,0)';
+      cursorEl.classList.add('is-active');
+    }
+
+    /* ---- continue only while values are still settling ---- */
+    var heroSettling = state.heroVisible && (
+      Math.abs(pointerState.hx - pointerState.chx) + Math.abs(pointerState.hy - pointerState.chy) > 0.35 ||
+      Math.abs(pointerState.nx - pointerState.cnx) + Math.abs(pointerState.ny - pointerState.cny) > 0.004
+    );
+    var cursorSettling = wantCursor && (
+      Math.abs(cx - pointerState.ringX) + Math.abs(cy - pointerState.ringY) > 0.2 ||
+      Math.abs(cx - pointerState.dotX) + Math.abs(cy - pointerState.dotY) > 0.2
+    );
+    if (heroSettling || cursorSettling) {
+      pointerState.raf = requestAnimationFrame(pointerFrame);
+    }
+  }
+
+  window.addEventListener('pointermove', function (event) {
+    if (event.pointerType === 'touch') return;
+    pointerState.clientX = event.clientX;
+    pointerState.clientY = event.clientY;
+    pointerState.target = event.target;
+    pointerState.hasEvent = true;
+    if (!pointerFxAllowed()) {
+      if (cursorOn || activeTilt || activeMag || activeArmFigure || pointerState.heroInside) resetPointerEffects();
+      return;
+    }
+    if (!pointerState.raf) pointerState.raf = requestAnimationFrame(pointerFrame);
+  }, { passive: true });
+
+  document.addEventListener('pointerover', function (event) {
+    if (!cursorOn || !cursorEl) return;
+    var interactive = event.target && event.target.closest
+      ? event.target.closest('a, button, summary, [data-tilt], label, input')
+      : null;
+    cursorEl.classList.toggle('is-link', !!interactive);
+  }, { passive: true });
+  window.addEventListener('pointerdown', function (event) {
+    if (cursorOn && event.pointerType !== 'touch' && cursorEl) cursorEl.classList.add('is-down');
+  }, { passive: true });
+  window.addEventListener('pointerup', function () {
+    if (cursorEl) cursorEl.classList.remove('is-down');
+  }, { passive: true });
+  document.addEventListener('pointerleave', function () {
+    if (cursorEl) cursorEl.classList.remove('is-active', 'is-down');
+  });
+  document.addEventListener('pointerenter', function () {
+    if (cursorOn && pointerState.seenCursor && cursorEl) cursorEl.classList.add('is-active');
+  });
+  window.addEventListener('blur', function () {
+    if (pointerState.raf) { cancelAnimationFrame(pointerState.raf); pointerState.raf = 0; }
+    if (activeTilt) { resetTilt(activeTilt); activeTilt = null; }
+    if (activeMag) { resetMagnetic(activeMag); activeMag = null; }
+    if (activeArmFigure) { resetArmillary(activeArmFigure); activeArmFigure = null; }
+    pointerState.heroInside = false;
+    pointerState.nx = 0;
+    pointerState.ny = 0;
+    heroPointer.active = false;
+    if (heroSection) heroSection.classList.remove('has-pointer');
+  });
+
+  /* ------------------------------------------------------------------
+     Hero starfield: 30 fps simulation and drawing, 20-26 stars in
+     Balanced (28-38 in Cinematic), sprite-based drawing, no loop while
+     hidden, off-screen, in a dialog or in Eco / reduced motion.
+     ------------------------------------------------------------------ */
+  function createStarfield() {
+    var canvas = document.getElementById('hero-particles');
+    if (!canvas) return { sync: function () {}, resize: function () {}, refresh: function () {}, trigger: function () {} };
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return { sync: function () {}, resize: function () {}, refresh: function () {}, trigger: function () {} };
+
+    var TAU = Math.PI * 2;
+    var FRAME_MS = 1000 / 30;
+    var SPRITE = 32;
+    var COLORS = ['232, 223, 201', '185, 163, 227', '214, 202, 240'];
+    var width = 0;
+    var height = 0;
+    var sprites = [];
+    var stars = [];
+    var running = false;
+    var rafId = 0;
+    var timerId = 0;
+    var lastTs = 0;
+    var elapsed = 0;
+    var meteor = null;
+    var meteorQueue = 0;
+    var nextMeteorAt = 6;
+    var nextQueueAt = 0;
+    var seed = 20261228;
+    var resizeRaf = 0;
+    var visible = true;
+
+    function rand() {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return seed / 4294967296;
+    }
+
+    function buildSprites() {
+      sprites = [];
+      for (var c = 0; c < COLORS.length; c++) {
+        var sprite = document.createElement('canvas');
+        sprite.width = sprite.height = SPRITE;
+        var g = sprite.getContext('2d');
+        var half = SPRITE / 2;
+        var grad = g.createRadialGradient(half, half, 0, half, half, half);
+        grad.addColorStop(0, 'rgba(255, 250, 238, 1)');
+        grad.addColorStop(0.16, 'rgba(' + COLORS[c] + ', 0.95)');
+        grad.addColorStop(0.34, 'rgba(' + COLORS[c] + ', 0.28)');
+        grad.addColorStop(1, 'rgba(' + COLORS[c] + ', 0)');
+        g.fillStyle = grad;
+        g.beginPath();
+        g.arc(half, half, half, 0, TAU);
+        g.fill();
+        sprites.push(sprite);
+      }
+    }
+
+    function desiredCount() {
+      if (!motionActive() || profile().stars === 0 || width === 0) return 0;
+      var narrow = width < 700;
+      if (currentMode === 'cinematic') return narrow ? 28 : 38;
+      return narrow ? 20 : 26;
+    }
+
+    function seedStars(count) {
+      seed = 20261228;
+      stars = [];
+      for (var i = 0; i < count; i++) {
+        var depth = i % 3;
+        var r = depth === 0 ? 0.8 + rand() * 0.4 : depth === 1 ? 1.1 + rand() * 0.5 : 1.5 + rand() * 0.8;
+        stars.push({
+          x: rand() * width,
+          y: rand() * height,
+          r: r,
+          alpha: depth === 0 ? 0.42 + rand() * 0.26 : depth === 1 ? 0.6 + rand() * 0.28 : 0.8 + rand() * 0.2,
+          phase: rand() * TAU,
+          twinkle: 0.4 + rand() * 1.0,
+          vx: (rand() - 0.5) * (2 + depth * 1.5),
+          vy: -(0.4 + depth * 0.65 + rand() * 0.45),
+          color: rand() > 0.62 ? 0 : (rand() > 0.45 ? 1 : 2),
+          size: r * 8.5
+        });
+      }
+    }
+
+    function spawnMeteor() {
+      var fromLeft = Math.random() < 0.35;
+      var speed = width * 0.24 + 150;
+      meteor = {
+        x: fromLeft ? width * (0.1 + Math.random() * 0.22) : width * (0.46 + Math.random() * 0.38),
+        y: height * (0.05 + Math.random() * 0.16),
+        vx: fromLeft ? speed : -speed,
+        vy: 80 + Math.random() * 55,
+        age: 0,
+        life: 0.85 + Math.random() * 0.3
+      };
+    }
+
+    function draw() {
+      if (!width || !height) return;
+      ctx.clearRect(0, 0, width, height);
+      var wrapW = width + 20;
+      var wrapH = height + 20;
+      var links = profile().links || 0;
+      var pointerOn = motionActive() && heroPointer.active && !dialogOpen;
+      var px = heroPointer.x;
+      var py = heroPointer.y;
+      var near = [];
+
+      for (var i = 0; i < stars.length; i++) {
+        var s = stars[i];
+        var x = ((s.x % wrapW) + wrapW) % wrapW - 10;
+        var y = ((s.y % wrapH) + wrapH) % wrapH - 10;
+        var tw = 0.72 + 0.28 * Math.sin(elapsed * s.twinkle + s.phase);
+        var alpha = s.alpha * tw;
+        if (pointerOn) {
+          var dx = x - px;
+          var dy = y - py;
+          var d2 = dx * dx + dy * dy;
+          if (d2 < 22500) {
+            var d = Math.sqrt(d2);
+            alpha = Math.min(1, alpha + (1 - d / 150) * 0.55);
+            near.push({ x: x, y: y, d: d2 });
+          }
+        }
+        var size = s.size;
+        ctx.globalAlpha = clamp(alpha, 0, 1);
+        ctx.drawImage(sprites[s.color], x - size / 2, y - size / 2, size, size);
+      }
+      ctx.globalAlpha = 1;
+
+      if (pointerOn && links > 0 && near.length) {
+        near.sort(function (a, b) { return a.d - b.d; });
+        var n = Math.min(links, near.length);
+        ctx.strokeStyle = 'rgba(185, 163, 227, 0.3)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (var k = 0; k < n; k++) {
+          ctx.moveTo(px, py);
+          ctx.lineTo(near[k].x, near[k].y);
+        }
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.fillStyle = 'rgba(232, 223, 201, 0.9)';
+        ctx.arc(px, py, 2, 0, TAU);
+        ctx.fill();
+      }
+
+      if (meteor) {
+        var remain = 1 - meteor.age / meteor.life;
+        if (remain > 0) {
+          var hx = meteor.x;
+          var hy = meteor.y;
+          var tx = hx - meteor.vx * 0.26;
+          var ty = hy - meteor.vy * 0.26;
+          var fade = Math.sin(clamp(remain, 0, 1) * Math.PI);
+          var grad = ctx.createLinearGradient(hx, hy, tx, ty);
+          grad.addColorStop(0, 'rgba(232, 223, 201, ' + (0.9 * fade).toFixed(3) + ')');
+          grad.addColorStop(1, 'rgba(185, 163, 227, 0)');
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 1.4;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(hx, hy);
+          ctx.lineTo(tx, ty);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.fillStyle = 'rgba(242, 235, 216, ' + (0.95 * fade).toFixed(3) + ')';
+          ctx.arc(hx, hy, 1.7, 0, TAU);
+          ctx.fill();
+        }
+      }
+    }
+
+    function update(dt) {
+      var wrapW = width + 20;
+      var wrapH = height + 20;
+      for (var i = 0; i < stars.length; i++) {
+        var s = stars[i];
+        s.x = (s.x + s.vx * dt) % wrapW;
+        s.y = (s.y + s.vy * dt) % wrapH;
+      }
+      if (meteor) {
+        meteor.x += meteor.vx * dt;
+        meteor.y += meteor.vy * dt;
+        meteor.age += dt;
+        if (meteor.age >= meteor.life) meteor = null;
+      }
+      if (!meteor && meteorQueue > 0 && elapsed >= nextQueueAt) {
+        meteorQueue -= 1;
+        spawnMeteor();
+        nextQueueAt = elapsed + 0.9;
+      } else if (!meteor && elapsed >= nextMeteorAt) {
+        spawnMeteor();
+        nextMeteorAt = elapsed + (currentMode === 'cinematic' ? 6 + Math.random() * 5 : 10 + Math.random() * 7);
+      }
+    }
+
+    function frame(ts) {
+      rafId = 0;
+      if (!running) return;
+      if (!lastTs) lastTs = ts;
+      var dt = Math.min(0.1, (ts - lastTs) / 1000);
+      lastTs = ts;
+      elapsed += dt;
+      update(dt);
+      draw();
+      var wait = Math.max(0, FRAME_MS - (performance.now() - ts));
+      timerId = window.setTimeout(function () {
+        timerId = 0;
+        if (!running) return;
+        rafId = requestAnimationFrame(frame);
+      }, wait);
+    }
+
+    function canRun() {
+      return motionActive() && desiredCount() > 0 && visible && state.heroVisible &&
+        !state.pageHidden && !dialogOpen && !menuOpen;
+    }
+
+    function start() {
+      if (running || !canRun()) return;
+      running = true;
+      lastTs = 0;
+      rafId = requestAnimationFrame(frame);
+    }
+
+    function stop() {
+      running = false;
+      if (rafId) cancelAnimationFrame(rafId);
+      if (timerId) { clearTimeout(timerId); timerId = 0; }
+      rafId = 0;
+    }
+
+    function sync() {
+      var want = desiredCount();
+      if (want === 0) {
+        stop();
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        return;
+      }
+      if (stars.length !== want && width > 0) {
+        seedStars(want);
+        draw();
+      }
+      if (canRun()) start(); else stop();
+    }
+
+    function resize() {
+      var rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      width = rect.width;
+      height = rect.height;
+      layout.vw = window.innerWidth || 1;
+      var cfg = profile();
+      var dpr = Math.min(window.devicePixelRatio || 1, 1.5) * cfg.starScale;
+      var area = width * height;
+      if (cfg.maxPixels > 0 && area * dpr * dpr > cfg.maxPixels) dpr = Math.sqrt(cfg.maxPixels / area);
+      if (!(dpr > 0.4)) dpr = 0.8;
+      canvas.width = Math.max(1, Math.round(width * dpr));
+      canvas.height = Math.max(1, Math.round(height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      seedStars(desiredCount());
+      draw();
+    }
+
+    function requestResize() {
+      if (resizeRaf) cancelAnimationFrame(resizeRaf);
+      resizeRaf = requestAnimationFrame(function () {
+        resizeRaf = 0;
+        resize();
+        sync();
+      });
+    }
+
+    function refresh() {
+      resize();
+      sync();
+    }
+
+    function trigger(count) {
+      if (!motionActive() || profile().stars === 0) return;
+      meteorQueue = Math.min(3, meteorQueue + (count || 1));
+      nextQueueAt = elapsed;
+      if (canRun()) start();
+    }
+
+    buildSprites();
+    layout.vw = window.innerWidth || 1;
+    resize();
+
+    if ('IntersectionObserver' in window) {
+      var heroObserver = new IntersectionObserver(function (entries) {
+        visible = entries[0].isIntersecting;
+        if (!visible) {
+          if (pointerState.heroInside) {
+            pointerState.heroInside = false;
+            pointerState.nx = 0;
+            pointerState.ny = 0;
+            heroPointer.active = false;
+            if (heroSection) heroSection.classList.remove('has-pointer');
+          }
+        }
+        sync();
+      }, { threshold: 0.01 });
+      heroObserver.observe(canvas);
+    }
+
+    if ('ResizeObserver' in window) {
+      var canvasObserver = new ResizeObserver(requestResize);
+      canvasObserver.observe(canvas);
+    } else {
+      resizeListeners.push(requestResize);
+    }
+
+    return { sync: sync, resize: requestResize, refresh: refresh, trigger: trigger };
+  }
+
+  function syncStarfield() { if (starfield) starfield.sync(); }
+  starfield = createStarfield();
+  starfield.sync();
+
+  /* ------------------------------------------------------------------
+     Project dossiers: staggered content, swap transition, smooth close
      ------------------------------------------------------------------ */
   var dialog = document.getElementById('project-dialog');
   var projects = window.ARTHUR_PROJECTS || {};
@@ -972,8 +1235,8 @@
         refs.tags.appendChild(item);
       });
 
-      if (project.image) {
-        refs.image.src = project.image;
+      if (project.image && refs.image) {
+        if (refs.image.getAttribute('src') !== project.image) refs.image.src = project.image;
         refs.image.alt = project.alt || '';
       }
 
@@ -1037,8 +1300,9 @@
         dialog.setAttribute('open', '');
       }
       dialogOpen = true;
+      resetPointerEffects();
       docEl.classList.add('dialog-open');
-      docEl.classList.remove('has-cursor');
+      syncStarfield();
       requestAnimationFrame(function () {
         if (refs.close) refs.close.focus();
         requestScrollFrame();
@@ -1075,10 +1339,10 @@
       dialogOpen = false;
       dialog.classList.remove('is-closing', 'is-swapping');
       docEl.classList.remove('dialog-open');
-      if (cursorFx) cursorFx.refresh();
       if (lastDossierTrigger && document.contains(lastDossierTrigger)) {
         lastDossierTrigger.focus({ preventScroll: true });
       }
+      syncStarfield();
       requestScrollFrame();
     });
     dialog.addEventListener('cancel', function (event) {
@@ -1088,13 +1352,21 @@
   }
 
   /* ------------------------------------------------------------------
-     Logbook: one smooth accordion with animated open and close
-     (native <details> still works when JavaScript is unavailable)
+     Logbook: one smooth accordion, timeline stagger and constellation
+     that lights up while an entry is open
      ------------------------------------------------------------------ */
   var logEntries = findAll('.log-entry');
   var logOpenTimer = 0;
+  var logMedia = find('.logbook__media');
+
+  function syncLogLit() {
+    if (!logMedia) return;
+    var anyOpen = logEntries.some(function (entry) { return entry.open && !entry._logClosing; });
+    logMedia.classList.toggle('is-lit', anyOpen);
+  }
 
   if (logEntries.length) {
+    logEntries.forEach(function (entry, index) { entry.style.setProperty('--i', index); });
     var logBody = function (entry) { return entry.querySelector('.log-entry__body'); };
 
     var closeEntry = function (entry, instant) {
@@ -1104,6 +1376,7 @@
         if (entry._logAnim) { entry._logAnim.cancel(); entry._logAnim = null; }
         entry.open = false;
         entry.classList.remove('is-open');
+        syncLogLit();
         return;
       }
       if (entry._logAnim) { entry._logAnim.cancel(); entry._logAnim = null; }
@@ -1119,10 +1392,12 @@
         entry._logClosing = false;
         entry.open = false;
         entry.classList.remove('is-open');
+        syncLogLit();
       };
       anim.oncancel = function () {
         if (entry._logAnim === anim) entry._logAnim = null;
         entry._logClosing = false;
+        syncLogLit();
       };
     };
 
@@ -1132,6 +1407,7 @@
       entry._logClosing = false;
       entry.open = true;
       entry.classList.add('is-open');
+      syncLogLit();
       if (prefersReducedMotion() || !body || typeof body.animate !== 'function') return;
       var height = body.scrollHeight;
       var anim = body.animate([
@@ -1169,6 +1445,72 @@
   }
 
   /* ------------------------------------------------------------------
+     Footer armillary: tap to align, pointer rotation handled above
+     ------------------------------------------------------------------ */
+  var armillaryButton = find('[data-armillary-button]');
+  var footerStatus = document.getElementById('footer-status');
+
+  if (armillaryButton) {
+    armillaryButton.addEventListener('click', function () {
+      var figure = armillaryButton.closest('[data-armillary]');
+      if (!figure) return;
+      figure.classList.remove('is-aligned');
+      void figure.offsetWidth;
+      figure.classList.add('is-aligned');
+      if (figure._alignTimer) window.clearTimeout(figure._alignTimer);
+      figure._alignTimer = window.setTimeout(function () {
+        figure.classList.remove('is-aligned');
+        figure._alignTimer = 0;
+      }, 2400);
+      if (footerStatus) footerStatus.textContent = 'Armillary aligned.';
+    });
+  }
+
+  /* ------------------------------------------------------------------
+     Touch / tap activation for project effects (hover devices use :hover)
+     ------------------------------------------------------------------ */
+  var projectCards = findAll('.project-card');
+
+  function clearCardFx(card) {
+    if (card._fxTimer) { window.clearTimeout(card._fxTimer); card._fxTimer = 0; }
+    card.classList.remove('is-active');
+  }
+
+  projectCards.forEach(function (card) {
+    card.addEventListener('click', function (event) {
+      if (mediaHover.matches) return;
+      if (event.target.closest('[data-dossier]')) return;
+      var wasActive = card.classList.contains('is-active');
+      projectCards.forEach(function (other) { if (other !== card) clearCardFx(other); });
+      if (wasActive) {
+        clearCardFx(card);
+        return;
+      }
+      card.classList.add('is-active');
+      card._fxTimer = window.setTimeout(function () {
+        card.classList.remove('is-active');
+        card._fxTimer = 0;
+      }, 4500);
+    });
+  });
+
+  /* Mouse-only hover state for project effects: CSS :hover alone sticks
+     after a touch tap, so hover is mirrored to a class on fine pointers. */
+  document.addEventListener('pointerover', function (event) {
+    if (event.pointerType === 'touch') return;
+    var card = event.target && event.target.closest ? event.target.closest('.project-card') : null;
+    if (card) card.classList.add('is-hover');
+  }, { passive: true });
+  document.addEventListener('pointerout', function (event) {
+    if (event.pointerType === 'touch') return;
+    var card = event.target && event.target.closest ? event.target.closest('.project-card') : null;
+    if (card && !(event.relatedTarget && card.contains(event.relatedTarget))) card.classList.remove('is-hover');
+  }, { passive: true });
+  window.addEventListener('blur', function () {
+    projectCards.forEach(function (card) { card.classList.remove('is-hover'); });
+  });
+
+  /* ------------------------------------------------------------------
      Subtle Easter eggs:
      1. The moon button (or typing "moon") pulses the moonlight and a meteor.
      2. Typing "arthur" sends shooting stars across the hero.
@@ -1181,6 +1523,10 @@
 
   function announce(message) {
     if (heroStatus) heroStatus.textContent = message;
+  }
+
+  function triggerHeroMeteor(count) {
+    if (starfield) starfield.trigger(count);
   }
 
   function pulseMoon() {
@@ -1240,25 +1586,32 @@
   });
 
   /* ------------------------------------------------------------------
-     Reduced-motion changes at runtime: stop loops, clear inline vars
+     Motion profile changes and system reduced-motion changes
      ------------------------------------------------------------------ */
-  onMediaChange(reduceMotionQuery, function () {
-    if (prefersReducedMotion()) {
-      cancelScrollAnim();
-      resetPointerFx();
-      resetMagnetics();
-      resetAllTilt();
-      if (logbookFrame) logbookFrame.style.removeProperty('--log-shift');
-      docEl.classList.remove('has-parallax');
-      if (cursorFx) cursorFx.refresh();
-      if (window.clearTimeout) { window.clearTimeout(pulseTimer); pulseTimer = 0; }
-      if (heroSection) {
-        heroSection.classList.remove('has-pointer', 'is-moon-pulse', 'is-constellation');
-      }
-    }
+  motionListeners.push(function () {
+    projectCards.forEach(function (card) { card.classList.remove('is-hover'); });
+    resetPointerEffects();
+    setupReveals();
     requestScrollFrame();
+    if (starfield) starfield.refresh();
   });
 
+  onMediaChange(mediaReduce, function () {
+    cancelScrollAnim();
+    resetPointerEffects();
+    setupReveals();
+    requestScrollFrame();
+    if (starfield) starfield.refresh();
+  });
+  onMediaChange(mediaFine, function () { resetPointerEffects(); });
+  onMediaChange(mediaCursor, function () { resetPointerEffects(); });
+  onMediaChange(mediaDesktop, function () { resetPointerEffects(); });
+
   /* First paint */
+  syncMotionUI();
+  docEl.setAttribute('data-motion', currentMode);
+  measureLayout();
+  syncLogLit();
   requestScrollFrame();
+  requestLayout();
 })();
