@@ -1,0 +1,28 @@
+# Local-only folders: backups, tool state and screenshot artifacts
+.backup/
+.freebuff/
+.cloud-attachments/
+previews/
+
+# Operating system and editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+*.swp
+
+# Logs, caches, dependencies and local environment files
+*.log
+logs/
+node_modules/
+.cache/
+.env
+.env.*
+*.local
+
+# Test output and temporary files
+test-results/
+playwright-report/
+coverage/
+*.tmp
