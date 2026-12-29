@@ -504,29 +504,43 @@ html.is-entering .enter__bar span { animation: enterBar 1.5s var(--ease-out) bot
 }
 .hero__scene { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
 .hero__frame { position: absolute; inset: 0; }
-.hero__image {
+.hero__image,
+.hero__windows {
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: 62% 44%;
   transform: translate3d(0, calc(var(--hero-shift, 0) * 1px), 0) translate3d(calc(var(--px, 0) * -12px), calc(var(--py, 0) * -8px), 0) scale(1.06);
 }
+.hero__windows {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity 0.8s var(--ease);
+}
+.hero__windows--a { opacity: 0.62; }
+.hero__windows--b { opacity: 0.34; }
 .hero__grade {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, rgba(var(--midnight-rgb), 0.95) 0%, rgba(var(--midnight-rgb), 0.8) 26%, rgba(var(--midnight-rgb), 0.32) 54%, rgba(var(--midnight-rgb), 0) 78%),
+    linear-gradient(90deg, rgba(var(--midnight-rgb), 0.95) 0%, rgba(var(--midnight-rgb), 0.86) 30%, rgba(var(--midnight-rgb), 0.56) 49%, rgba(var(--midnight-rgb), 0.2) 64%, rgba(var(--midnight-rgb), 0) 82%),
     linear-gradient(180deg, rgba(var(--midnight-rgb), 0.62) 0%, transparent 20%, transparent 58%, rgba(var(--midnight-rgb), 0.95) 100%);
 }
-.hero__stars { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--ivory); opacity: 0.85; }
+.hero__stars {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  color: var(--ivory); opacity: 0.85;
+  translate: calc(var(--px, 0) * -3px) calc(var(--py, 0) * -2px + var(--hero-shift, 0) * 0.32px);
+}
 .hstar { transform-box: fill-box; transform-origin: 50% 50%; }
 .hero__orbit {
   position: absolute;
-  left: 71.5%;
-  top: 33%;
-  width: clamp(230px, 31vw, 520px);
+  left: 75%;
+  top: 19.5%;
+  width: clamp(280px, 32vw, 540px);
   aspect-ratio: 1;
   transform: translate(-50%, -50%) rotate(-18deg);
+  translate: calc(var(--px, 0) * -12px) calc(var(--py, 0) * -8px + var(--hero-shift, 0) * 1px);
   opacity: 0.9;
 }
 .hero__orbit-ring {
@@ -548,7 +562,10 @@ html.is-entering .enter__bar span { animation: enterBar 1.5s var(--ease-out) bot
   background: var(--electric);
   box-shadow: 0 0 12px rgba(var(--electric-rgb), 0.9);
 }
-.hero__fog { position: absolute; left: -8%; right: -8%; pointer-events: none; }
+.hero__fog {
+  position: absolute; left: -8%; right: -8%; pointer-events: none;
+  translate: 0 calc(var(--hero-shift, 0) * 0.42px);
+}
 .hero__fog--far {
   bottom: 28%;
   height: 26%;
@@ -588,7 +605,22 @@ html.is-entering .enter__bar span { animation: enterBar 1.5s var(--ease-out) bot
 .hero__beam--a { left: 66%; transform: rotate(17deg); }
 .hero__beam--b { left: 79%; width: 8vw; transform: rotate(23deg); opacity: 0.4; }
 
-.hero__constellation { position: absolute; inset: 0; opacity: 0.9; }
+.hero__constellation {
+  position: absolute; inset: 0; opacity: 0.9;
+  translate: 0 calc(var(--hero-shift, 0) * 0.5px);
+}
+.constellation-flow {
+  fill: none;
+  stroke: rgba(var(--ivory-rgb), 0.85);
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 0.06 0.94;
+  stroke-dashoffset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
 .hero__constellation-lines { position: absolute; inset: 0; width: 100%; height: 100%; }
 .constellation-path {
   fill: none;
@@ -679,14 +711,27 @@ html.is-entering .enter__bar span { animation: enterBar 1.5s var(--ease-out) bot
 
 .hero__moon {
   position: absolute;
-  left: 71.5%; top: 33%;
-  width: clamp(140px, 23vw, 330px);
+  left: 75%; top: 19.5%;
+  width: clamp(150px, 18vw, 300px);
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
+  translate: calc(var(--px, 0) * -12px) calc(var(--py, 0) * -8px + var(--hero-shift, 0) * 1px);
   border-radius: 50%;
   z-index: 9;
   cursor: pointer;
 }
+.hero__moon::before {
+  content: "";
+  position: absolute;
+  inset: -34%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(238, 228, 255, 0.34) 0%, rgba(200, 184, 255, 0.2) 36%, rgba(160, 140, 235, 0.07) 54%, transparent 68%);
+  opacity: 0.52;
+  transform: scale(1);
+  transition: opacity 0.5s ease;
+  pointer-events: none;
+}
+.moon-lit .hero__moon::before { opacity: 0.8; }
 .hero__moon::after {
   content: "";
   position: absolute;
@@ -2057,6 +2102,59 @@ html[data-motion="eco"] .cursor { display: none !important; }
 @keyframes paletteIn { from { opacity: 0; transform: translate3d(0, -12px, 0) scale(0.985); } to { opacity: 1; transform: none; } }
 @keyframes lineDraw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
+@keyframes starDrift {
+  from { transform: translate3d(0, 0, 0) scale(1.02); }
+  to { transform: translate3d(-2.2%, 1%, 0) scale(1.035); }
+}
+@keyframes moonBreath {
+  from { opacity: 0.42; transform: scale(0.95); }
+  to { opacity: 0.9; transform: scale(1.06); }
+}
+@keyframes windowGlow {
+  0%, 100% { opacity: 0.56; }
+  50% { opacity: 0.84; }
+}
+@keyframes windowFlicker {
+  0%, 100% { opacity: 0.38; }
+  12% { opacity: 0.4; }
+  14% { opacity: 0.16; }
+  16% { opacity: 0.5; }
+  18% { opacity: 0.24; }
+  20% { opacity: 0.44; }
+  46% { opacity: 0.42; }
+  48% { opacity: 0.7; }
+  50% { opacity: 0.28; }
+  52% { opacity: 0.44; }
+  77% { opacity: 0.4; }
+  79% { opacity: 0.12; }
+  81% { opacity: 0.46; }
+}
+@keyframes constellationFlow { to { stroke-dashoffset: -1; } }
+@keyframes constellationBreathe {
+  0%, 100% { opacity: 0.66; }
+  50% { opacity: 1; }
+}
+@keyframes cstarPulse {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
+}
+@keyframes fogDriftFar {
+  from { transform: translate3d(-2.2%, 0, 0); }
+  to { transform: translate3d(2.2%, 0.3%, 0); }
+}
+@keyframes fogDriftNear {
+  from { transform: translate3d(2.4%, 0, 0); }
+  to { transform: translate3d(-2.4%, 0.6%, 0); }
+}
+@keyframes starTwinkle {
+  0%, 100% { opacity: 0.32; }
+  50% { opacity: 0.95; }
+}
+@keyframes kickerLine {
+  from { transform: scaleX(0); opacity: 0; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+
 /* 13. MODE-GATED MOTION
    Ambient loops only run when JavaScript is active, the mode allows them
    and the owning section is on screen. Active project effects run only
@@ -2108,6 +2206,35 @@ html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .hero.
 html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .hero.is-visible .hstar--tw1:nth-child(4) { animation-delay: -1.2s; animation-duration: 5.9s; }
 html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .hero.is-visible .hero__orbit-sat { animation: orbitSat 24s linear infinite; }
 html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .hero.is-visible .hero__scroll-track i { animation: scrollHint 2.9s var(--ease) infinite; }
+
+/* Hero atmosphere: star field drift, moon breathing, window light, fog and constellation life */
+html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .hero.is-visible .hero__stars { animation: starDrift 74s ease-in-out infinite alternate; }
+html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .hero.is-visible .hero__moon::before { animation: moonBreath 9.5s ease-in-out infinite alternate; }
+html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .hero.is-visible .hero__windows--a { animation: windowGlow 8.5s ease-in-out infinite alternate; }
+html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .hero.is-visible .hero__windows--b { animation: windowFlicker 13s linear infinite; }
+html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .hero.is-visible .hero__fog--far { animation: fogDriftFar 34s ease-in-out infinite alternate; }
+html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .hero.is-visible .hero__fog--near { animation: fogDriftNear 46s ease-in-out infinite alternate; }
+html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .hero.is-visible .constellation-flow { animation: constellationFlow 11s linear infinite; opacity: 0.85; }
+html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .hero.is-visible .hero__constellation-lines .constellation-path { animation: pathDraw 2.2s var(--ease) 0.75s backwards, constellationBreathe 7s ease-in-out 2.9s infinite; }
+html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .hero.is-visible .cstar { animation: starIn 0.6s var(--ease) backwards, cstarPulse 5.6s ease-in-out 2.2s infinite; }
+html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .hero.is-visible .cstar--2 { animation-delay: 1.05s, 1.3s; animation-duration: 0.6s, 6.3s; }
+html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .hero.is-visible .cstar--3 { animation-delay: 1.2s, 2.6s; animation-duration: 0.6s, 5.2s; }
+html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .hero.is-visible .cstar--4 { animation-delay: 1.4s, 0.8s; animation-duration: 0.6s, 7.1s; }
+html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .hero.is-visible .cstar--5 { animation-delay: 1.6s, 3.4s; animation-duration: 0.6s, 5.9s; }
+html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .hero.is-visible .cstar--6 { animation-delay: 1.8s, 1.7s; animation-duration: 0.6s, 6.7s; }
+html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .hero.is-visible .cstar--7 { animation-delay: 2.0s, 4.1s; animation-duration: 0.6s, 5.5s; }
+html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .hero.is-visible .cstar--8 { animation-delay: 2.15s, 2.4s; animation-duration: 0.6s, 6.9s; }
+html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .hero.is-visible .cstar--9 { animation-delay: 2.3s, 0.5s; animation-duration: 0.6s, 5.3s; }
+html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .hero.is-visible .hero__kicker-line { animation: kickerLine 0.8s var(--ease-out) 0.24s backwards; transform-origin: 0 50%; }
+html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .hero.is-visible .hero__index-list li { animation: heroUp 0.65s var(--ease) backwards; animation-delay: calc(1.14s + var(--li, 0) * 80ms); }
+.hero__index-list li:nth-child(1) { --li: 0; }
+.hero__index-list li:nth-child(2) { --li: 1; }
+.hero__index-list li:nth-child(3) { --li: 2; }
+.hero__index-list li:nth-child(4) { --li: 3; }
+
+/* Extra varied twinkles in Balanced and Cinematic */
+html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .hero.is-visible .hstar:not(.hstar--tw1):not(.hstar--tw2):nth-child(9n+4) { animation: starTwinkle 7.6s ease-in-out -2.4s infinite; }
+html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .hero.is-visible .hstar:not(.hstar--tw1):not(.hstar--tw2):nth-child(13n+7) { animation: starTwinkle 9.2s ease-in-out -5.1s infinite; }
 
 /* Cinematic extras */
 html.js.is-loaded[data-motion="cinematic"] .hero.is-visible .hstar--tw2 { animation: twinkle 4.6s ease-in-out infinite; }
@@ -2411,10 +2538,18 @@ html[data-motion="eco"] .hero__spot,
 html[data-motion="eco"] .hero__scan,
 html[data-motion="eco"] .hero__meteors,
 html[data-motion="eco"] .cursor { display: none !important; }
-html[data-motion="eco"] .hero__image {
+html[data-motion="eco"] .hero__image,
+html[data-motion="eco"] .hero__windows {
   transform: translate3d(0, 0, 0) scale(1.03);
   transition: none;
 }
+html[data-motion="eco"] .hero__stars,
+html[data-motion="eco"] .hero__fog,
+html[data-motion="eco"] .hero__constellation,
+html[data-motion="eco"] .hero__moon,
+html[data-motion="eco"] .hero__orbit { translate: none; }
+html[data-motion="eco"] .constellation-flow { display: none; }
+html[data-motion="eco"] .hero__moon::before { opacity: 0.5; }
 html[data-motion="eco"] .hero__constellation .cstar { transition: none; }
 html[data-motion="eco"] .fx-orbit-glow { opacity: 0.72; }
 html[data-motion="eco"] .js-ready [data-reveal] { transition-duration: 0.25s; transition-delay: 0s; }
@@ -2495,11 +2630,16 @@ html:not(.js) .archive-tile__glyph .glyph-draw { stroke-dashoffset: 0; }
   .js-ready .log-entries[data-reveal] .log-entry { opacity: 1 !important; transform: none !important; }
   .log-entries__rail-fill { transition: none !important; }
   .project-card__curtain, .media-curtain { display: none !important; }
-  .hero__image { transform: none !important; transition: none !important; }
+  .hero__image, .hero__windows { transform: none !important; transition: none !important; }
+  .hero__stars, .hero__fog, .hero__constellation, .hero__moon, .hero__orbit { translate: none !important; }
+  .hero__windows { opacity: 0.55 !important; }
+  .hero__moon::before { opacity: 0.45 !important; }
+  .constellation-flow { display: none !important; }
   .ending__constellation path { stroke-dashoffset: 0 !important; transition: none !important; }
   .constellation-path { stroke-dashoffset: 0 !important; }
   .hero__scan, .hero__spot, .hero__meteors, .cursor { display: none !important; }
-  .hstar, .hero__orbit-sat, .hero__scroll-track i, .hero__aurora span, .hero__fog, .hero__beam,
+  .hstar, .hero__stars, .hero__moon::before, .hero__windows, .hero__kicker-line, .hero__index-list li,
+  .hero__orbit-sat, .hero__scroll-track i, .hero__aurora span, .hero__fog, .hero__beam,
   .now-field__signal i, .fx-deploy, .fx-scan, .fx-birds, .fx-mist, .fx-sun, .fx-grid,
   .fx-link-pulse path, .fx-nodes circle, .fx-orbit, .fx-orbit-glow, .fx-city-lights i,
   .glyph-draw, .glyph-dot, .logbook__rain, .logbook__constellation path, .logbook__constellation circle,
