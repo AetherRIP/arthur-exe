@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ARTHUR.EXE — A Personal Archive</title>
+  <title>ARTHUR.EXE — Digital Dreamscape</title>
   <meta name="description" content="ARTHUR.EXE is Arthur's personal corner of the internet: technology and engineering projects, an AI-powered educational and marking project, a Minecraft community and server project, a personal library and a logbook.">
   <meta name="author" content="Arthur">
   <meta name="theme-color" content="#0D0B14">
@@ -13,25 +13,25 @@
   <!-- Social sharing metadata. og:image and twitter:image use the full GitHub Pages URL. -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="ARTHUR.EXE">
-  <meta property="og:title" content="ARTHUR.EXE — A Personal Archive">
+  <meta property="og:title" content="ARTHUR.EXE — Digital Dreamscape">
   <meta property="og:description" content="Welcome to my little corner of the internet. Things I build, things I enjoy, and everything in between.">
-  <meta property="og:image" content="https://aetherrip.github.io/arthur-exe/assets/img/hero-mansion-1400.webp">
+  <meta property="og:image" content="https://aetherrip.github.io/arthur-exe/assets/img/dreamscape-hero-1400.webp">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="ARTHUR.EXE — A Personal Archive">
+  <meta name="twitter:title" content="ARTHUR.EXE — Digital Dreamscape">
   <meta name="twitter:description" content="Welcome to my little corner of the internet. Things I build, things I enjoy, and everything in between.">
-  <meta name="twitter:image" content="https://aetherrip.github.io/arthur-exe/assets/img/hero-mansion-1400.webp">
+  <meta name="twitter:image" content="https://aetherrip.github.io/arthur-exe/assets/img/dreamscape-hero-1400.webp">
 
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/libre-baskerville.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/ibm-plex-mono-400.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" as="image" href="assets/img/hero-mansion-1400.webp"
-        imagesrcset="assets/img/hero-mansion-640.webp 640w, assets/img/hero-mansion-960.webp 960w, assets/img/hero-mansion-1400.webp 1400w"
+  <link rel="preload" as="image" href="assets/img/dreamscape-hero-1400.webp"
+        imagesrcset="assets/img/dreamscape-hero-640.webp 640w, assets/img/dreamscape-hero-960.webp 960w, assets/img/dreamscape-hero-1400.webp 1400w"
         imagesizes="100vw" fetchpriority="high">
   <link rel="stylesheet" href="assets/css/styles.css">
 
   <script>
-    // The site works without JavaScript. These classes only enable the entrance motion.
+    // The site works without JavaScript. These classes only enable motion and the optional intro veil.
     (function () {
       var root = document.documentElement;
       var mode = 'balanced';
@@ -41,6 +41,15 @@
       } catch (err) {}
       root.setAttribute('data-motion', mode);
       root.classList.add('js');
+      var reduce = false;
+      try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (err) {}
+      var seen = false;
+      try { seen = window.sessionStorage.getItem('arthur-entered') === '1'; } catch (err) {}
+      if (!reduce && !seen && mode !== 'eco') {
+        root.classList.add('is-entering');
+        // Safety net: never leave the intro veil in the way if main.js fails to load.
+        window.setTimeout(function () { root.classList.remove('is-entering'); }, 4000);
+      }
       window.setTimeout(function () { root.classList.add('is-loaded'); }, 2500);
     })();
   </script>
@@ -50,7 +59,7 @@
   <a class="skip-link" href="#currently">Skip to content</a>
 
   <!-- ============================================================
-       SVG SPRITE: icons and ornaments (edit colours via CSS)
+       SVG SPRITE: icons and ornaments (colours come from CSS)
        ============================================================ -->
   <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
     <symbol id="icon-star4" viewBox="0 0 32 32">
@@ -74,14 +83,42 @@
     <symbol id="icon-plus" viewBox="0 0 24 24">
       <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
     </symbol>
+    <symbol id="icon-command" viewBox="0 0 24 24">
+      <path d="M9 6V5a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v14a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icon-pencil" viewBox="0 0 24 24">
+      <path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 3L8 18.5 4 20ZM14.5 6l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icon-orbit" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.4"/>
+      <ellipse cx="12" cy="12" rx="10" ry="4.4" transform="rotate(-28 12 12)" fill="none" stroke="currentColor" stroke-width="1.2"/>
+      <circle cx="20.4" cy="7.4" r="1.3" fill="currentColor"/>
+    </symbol>
+    <symbol id="icon-moon" viewBox="0 0 24 24">
+      <path d="M19.5 14.6A8.4 8.4 0 0 1 9.4 4.5a8.5 8.5 0 1 0 10.1 10.1Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icon-summon" viewBox="0 0 24 24">
+      <path d="M12 3v6M12 15v6M3 12h6M15 12h6M6.2 6.2l3 3M14.8 14.8l3 3M17.8 6.2l-3 3M9.2 14.8l-3 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+      <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+    </symbol>
 
-    <symbol id="orn-branch" viewBox="0 0 150 28">
-      <path d="M2 14h120" fill="none" stroke="currentColor" stroke-width=".9"/>
-      <path d="M58 14c6-6 16-8 25-5-6 5-15 7-25 5Z" fill="none" stroke="currentColor" stroke-width=".9"/>
-      <path d="M92 14c7 5 17 6 26 2-7-4-16-5-26-2Z" fill="none" stroke="currentColor" stroke-width=".9"/>
-      <path d="M108 14c5-5 12-6 19-4-5 4-12 5-19 4Z" fill="none" stroke="currentColor" stroke-width=".9"/>
-      <path d="M132 14c5-2 10-2 15 0M136 14c2 5 6 8 11 9" fill="none" stroke="currentColor" stroke-width=".85" stroke-linecap="round"/>
-      <circle cx="145" cy="5" r="1.3" fill="currentColor"/>
+    <!-- Channel icons -->
+    <symbol id="icon-build" viewBox="0 0 24 24">
+      <path d="M4 20h16M6 20V11l6-4 6 4v9M9.5 20v-4h5v4M12 7V4M9 20v-5M15 20v-5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icon-learn" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="2.4" fill="none" stroke="currentColor" stroke-width="1.4"/>
+      <ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(30 12 12)" fill="none" stroke="currentColor" stroke-width="1.2"/>
+      <ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-30 12 12)" fill="none" stroke="currentColor" stroke-width="1.2"/>
+    </symbol>
+    <symbol id="icon-play" viewBox="0 0 24 24">
+      <path d="M7 8h10c2.6 0 4.3 2.2 4.6 4.6l.4 3c.2 1.7-1.9 2.7-3.2 1.5l-2-1.9c-.5-.5-1.2-.7-1.9-.7H9.1c-.7 0-1.4.3-1.9.7l-2 1.9c-1.3 1.2-3.4.2-3.2-1.5l.4-3C2.7 10.2 4.4 8 7 8Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M7.2 12v3M5.7 13.5h3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+      <circle cx="15.8" cy="12.4" r="1" fill="currentColor"/><circle cx="18" cy="14.3" r="1" fill="currentColor"/>
+    </symbol>
+    <symbol id="icon-read" viewBox="0 0 24 24">
+      <path d="M12 7.5C9.8 6 7.2 5.6 3.8 5.6v12.2c3.4 0 6 .4 8.2 1.9m0-12.2c2.2-1.5 4.8-1.9 8.2-1.9v12.2c-3.4 0-6 .4-8.2 1.9m0-12.2v12.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M5.5 9.2c1.7 0 3.1.3 4.3.8M5.5 12.4c1.7 0 3.1.3 4.3.8M14.2 10c1.2-.5 2.6-.8 4.3-.8M14.2 13.2c1.2-.5 2.6-.8 4.3-.8" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" opacity=".65"/>
     </symbol>
 
     <!-- Project sigils -->
@@ -92,26 +129,18 @@
     </symbol>
     <symbol id="sigil-aetrix" viewBox="0 0 48 48">
       <path d="M9 14 20 9l17 5M9 14l15 10 13-10M13 32l11-8 15 7M13 32l14 8 14-8M24 24l3 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
-      <circle cx="9" cy="14" r="2.2" fill="currentColor"/>
-      <circle cx="20" cy="9" r="2.2" fill="currentColor"/>
-      <circle cx="24" cy="24" r="2.8" fill="currentColor"/>
-      <circle cx="13" cy="32" r="2.2" fill="currentColor"/>
-      <circle cx="37" cy="14" r="2.2" fill="currentColor"/>
-      <circle cx="39" cy="31" r="2.2" fill="currentColor"/>
-      <circle cx="27" cy="40" r="2.2" fill="currentColor"/>
+      <circle cx="9" cy="14" r="2.2" fill="currentColor"/><circle cx="20" cy="9" r="2.2" fill="currentColor"/><circle cx="24" cy="24" r="2.8" fill="currentColor"/><circle cx="13" cy="32" r="2.2" fill="currentColor"/><circle cx="37" cy="14" r="2.2" fill="currentColor"/><circle cx="39" cy="31" r="2.2" fill="currentColor"/><circle cx="27" cy="40" r="2.2" fill="currentColor"/>
     </symbol>
     <symbol id="sigil-horizon" viewBox="0 0 48 48">
       <path d="M8 34h32M12 40h24M14 34a10 10 0 0 1 20 0M24 14v5M11 20l4 3M37 20l-4 3M5 34h4M39 34h4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-      <rect x="29" y="27" width="4" height="4" fill="currentColor" opacity=".75"/>
-      <rect x="15" y="29" width="3" height="3" fill="currentColor" opacity=".55"/>
+      <rect x="29" y="27" width="4" height="4" fill="currentColor" opacity=".75"/><rect x="15" y="29" width="3" height="3" fill="currentColor" opacity=".55"/>
     </symbol>
 
     <!-- Library icons -->
     <symbol id="icon-gamepad" viewBox="0 0 48 48">
       <path d="M15 14h18c4.7 0 8.3 3.8 8.9 8.5l1 8c.5 4-4.2 6.2-7 3.2l-3.9-4.3a4.5 4.5 0 0 0-3.3-1.4H19.3a4.5 4.5 0 0 0-3.3 1.4l-3.9 4.3c-2.8 3-7.5.8-7-3.2l1-8C6.7 17.8 10.3 14 15 14Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
       <path d="M14 21v7M10.5 24.5h7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-      <circle cx="31" cy="23" r="1.7" fill="currentColor"/>
-      <circle cx="35.5" cy="27" r="1.7" fill="currentColor"/>
+      <circle cx="31" cy="23" r="1.7" fill="currentColor"/><circle cx="35.5" cy="27" r="1.7" fill="currentColor"/>
     </symbol>
     <symbol id="icon-book" viewBox="0 0 48 48">
       <path d="M24 15c-4.5-3-9.5-4-16.5-4v24c7 0 12 1 16.5 4m0-24c4.5-3 9.5-4 16.5-4v24c-7 0-12 1-16.5 4m0-24v24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
@@ -130,9 +159,25 @@
     <symbol id="icon-chip" viewBox="0 0 48 48">
       <rect x="14" y="14" width="20" height="20" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
       <rect x="19" y="19" width="10" height="10" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/>
-      <path d="M19 14V8M24 14V8M29 14V8M19 40v-6M24 40v-6M29 40v-6M14 19H8M14 24H8M14 29H8M40 19h-6M40 24h-6M40 29h-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M19 14V8M24 14V8M29 14V8M19 40v-6M24 40v-6M29 40v-6M14 19H8M14 24H8M14 29H8M40 19h-6M40 24h-6M40 29h-6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="icon-reset" viewBox="0 0 24 24">
+      <path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5M4.5 4.5V9H9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
     </symbol>
   </svg>
+
+  <!-- ============================================================
+       OPTIONAL INTRO VEIL (short, skippable, never required)
+       ============================================================ -->
+  <div class="enter" id="enter">
+    <div class="enter__inner">
+      <p class="enter__eyebrow"><span>N 00° / ARCHIVE LINK</span><span class="enter__line" aria-hidden="true"></span><span>OPENING</span></p>
+      <p class="enter__mark">ARTHUR<span>.</span>EXE</p>
+      <p class="enter__sub">Entering the digital dreamscape</p>
+      <div class="enter__bar" aria-hidden="true"><span></span></div>
+      <button class="enter__skip" type="button" data-enter-skip>Skip intro <svg aria-hidden="true"><use href="#icon-arrow-right"/></svg></button>
+    </div>
+  </div>
 
   <!-- ============================================================
        HEADER / NAVIGATION
@@ -141,20 +186,26 @@
     <div class="container site-header__inner">
       <a class="brand" href="#home" aria-label="ARTHUR.EXE — back to home">
         <svg class="brand__mark" aria-hidden="true"><use href="#icon-star4"/></svg>
-        <span>ARTHUR.EXE</span>
+        <span>ARTHUR<span class="brand__dot">.</span>EXE</span>
       </a>
 
       <nav class="nav" id="primary-nav" aria-label="Primary">
         <ul class="nav__list">
-          <li><a class="nav__link is-active" href="#home" data-nav-link="home" aria-current="location"><span class="nav__bracket" aria-hidden="true">[</span><span class="nav__label">Home</span><span class="nav__bracket" aria-hidden="true">]</span></a></li>
-          <li><a class="nav__link" href="#currently" data-nav-link="currently"><span class="nav__bracket" aria-hidden="true">[</span><span class="nav__label">Currently</span><span class="nav__bracket" aria-hidden="true">]</span></a></li>
-          <li><a class="nav__link" href="#projects" data-nav-link="projects"><span class="nav__bracket" aria-hidden="true">[</span><span class="nav__label">Projects</span><span class="nav__bracket" aria-hidden="true">]</span></a></li>
-          <li><a class="nav__link" href="#library" data-nav-link="library"><span class="nav__bracket" aria-hidden="true">[</span><span class="nav__label">Library</span><span class="nav__bracket" aria-hidden="true">]</span></a></li>
-          <li><a class="nav__link" href="#logbook" data-nav-link="logbook"><span class="nav__bracket" aria-hidden="true">[</span><span class="nav__label">Logbook</span><span class="nav__bracket" aria-hidden="true">]</span></a></li>
+          <li><a class="nav__link is-active" href="#home" data-nav-link="home" aria-current="location"><span class="nav__num" aria-hidden="true">01</span><span class="nav__label">Home</span></a></li>
+          <li><a class="nav__link" href="#currently" data-nav-link="currently"><span class="nav__num" aria-hidden="true">02</span><span class="nav__label">Currently</span></a></li>
+          <li><a class="nav__link" href="#projects" data-nav-link="projects"><span class="nav__num" aria-hidden="true">03</span><span class="nav__label">Projects</span></a></li>
+          <li><a class="nav__link" href="#library" data-nav-link="library"><span class="nav__num" aria-hidden="true">04</span><span class="nav__label">Library</span></a></li>
+          <li><a class="nav__link" href="#logbook" data-nav-link="logbook"><span class="nav__num" aria-hidden="true">05</span><span class="nav__label">Logbook</span></a></li>
         </ul>
       </nav>
 
       <div class="site-header__tools">
+        <button class="cmd-trigger" type="button" data-palette-open aria-label="Open command palette" aria-haspopup="dialog" aria-controls="command-palette" aria-keyshortcuts="Control+K Meta+K">
+          <svg class="cmd-trigger__icon" aria-hidden="true"><use href="#icon-command"/></svg>
+          <span class="cmd-trigger__label">Command</span>
+          <kbd class="cmd-trigger__kbd" data-kbd-hint>Ctrl K</kbd>
+        </button>
+
         <div class="motion-control" data-motion-control>
           <button class="motion-toggle" type="button" aria-expanded="false" aria-controls="motion-panel" aria-label="Motion mode: Balanced. Open motion settings." data-motion-toggle>
             <svg class="motion-toggle__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -173,24 +224,32 @@
                 <input type="radio" name="motion-mode" value="eco" data-motion-option>
                 <span class="motion-option__body">
                   <span class="motion-option__name">Eco</span>
-                  <span class="motion-option__desc">Static sky. No canvas, no parallax, and only light transitions.</span>
+                  <span class="motion-option__desc">Static dreamscape. No ambient motion, no parallax, only short interaction transitions.</span>
                 </span>
               </label>
               <label class="motion-option">
                 <input type="radio" name="motion-mode" value="balanced" data-motion-option checked>
                 <span class="motion-option__body">
                   <span class="motion-option__name">Balanced</span>
-                  <span class="motion-option__desc">Few stars at 30 fps. Atmospheric motion kept light. Effects start on interaction.</span>
+                  <span class="motion-option__desc">Moderate atmosphere. A few light loops, selective animated environments, smooth interactions.</span>
                 </span>
               </label>
               <label class="motion-option">
                 <input type="radio" name="motion-mode" value="cinematic" data-motion-option>
                 <span class="motion-option__body">
                   <span class="motion-option__name">Cinematic</span>
-                  <span class="motion-option__desc">More stars, fuller atmosphere, deeper parallax, richer interactive sequences.</span>
+                  <span class="motion-option__desc">Full dreamscape. More stars, aurora, deeper parallax and richer interactive sequences.</span>
                 </span>
               </label>
             </fieldset>
+            <p class="motion-panel__divider" aria-hidden="true"></p>
+            <label class="motion-toggle-row">
+              <input type="checkbox" id="cursor-toggle" data-cursor-toggle checked>
+              <span class="motion-toggle-row__body">
+                <span class="motion-toggle-row__name">Custom pointer</span>
+                <span class="motion-toggle-row__desc">A reticle cursor for fine pointers. Off in Eco and in reduced motion.</span>
+              </span>
+            </label>
             <p class="motion-panel__note">Saved on this device. System reduced-motion settings always take priority.</p>
           </div>
           <span class="sr-only" role="status" aria-live="polite" id="motion-status"></span>
@@ -209,89 +268,141 @@
   <main id="main" tabindex="-1">
 
     <!-- ============================================================
-         SECTION 01 — HERO
-         Multi-layer scene: image, moon glow, window light, fog bands,
-         depth starfield, foreground silhouette, pointer spotlight.
+         SECTION 01 — HERO / ENTER THE DIGITAL WORLD
+         Layers: dreamscape image, colour grade, star map, orbit rings,
+         far fog, aurora, near fog, interactive constellation, meteors,
+         pointer spotlight and moon/lunar pulse button.
          ============================================================ -->
     <section class="hero" id="home" data-nav-section data-pause-offscreen aria-labelledby="hero-title">
-      <div class="hero__backdrop">
-        <img class="hero__image"
-             src="assets/img/hero-mansion-1400.webp"
-             srcset="assets/img/hero-mansion-640.webp 640w, assets/img/hero-mansion-960.webp 960w, assets/img/hero-mansion-1400.webp 1400w"
-             sizes="100vw" width="1400" height="756"
-             alt="A gothic mansion beneath a large violet moon, framed by dark trees and clouds."
-             fetchpriority="high" decoding="async">
-        <div class="hero__stars" aria-hidden="true"></div>
-        <svg class="hero__chart" viewBox="0 0 900 620" aria-hidden="true" focusable="false">
-          <defs>
-            <g id="chart-tick"><path d="M640 22v13" fill="none" stroke="currentColor" stroke-width="1"/></g>
-          </defs>
-          <circle class="chart-ticks" cx="640" cy="250" r="228" fill="none" stroke="currentColor" stroke-width="5" stroke-dasharray="1.2 10.8"/>
-          <circle class="chart-draw" pathLength="1" cx="640" cy="250" r="190" fill="none" stroke="currentColor" stroke-width="1"/>
-          <circle class="chart-ring" cx="640" cy="250" r="140" fill="none" stroke="currentColor" stroke-width="0.8" stroke-dasharray="1.2 6.4"/>
-          <ellipse class="chart-draw chart-draw--2" pathLength="1" cx="640" cy="250" rx="250" ry="82" transform="rotate(-24 640 250)" fill="none" stroke="currentColor" stroke-width="0.9"/>
-          <path class="chart-axis" d="M380 250h520M640 0v510" fill="none" stroke="currentColor" stroke-width="0.7" stroke-dasharray="2 8"/>
-          <g class="chart-ticks">
-            <use href="#chart-tick"/>
-            <use href="#chart-tick" transform="rotate(30 640 250)"/>
-            <use href="#chart-tick" transform="rotate(60 640 250)"/>
-            <use href="#chart-tick" transform="rotate(90 640 250)"/>
-            <use href="#chart-tick" transform="rotate(120 640 250)"/>
-            <use href="#chart-tick" transform="rotate(150 640 250)"/>
-            <use href="#chart-tick" transform="rotate(180 640 250)"/>
-            <use href="#chart-tick" transform="rotate(210 640 250)"/>
-            <use href="#chart-tick" transform="rotate(240 640 250)"/>
-            <use href="#chart-tick" transform="rotate(270 640 250)"/>
-            <use href="#chart-tick" transform="rotate(300 640 250)"/>
-            <use href="#chart-tick" transform="rotate(330 640 250)"/>
-          </g>
-          <path class="chart-draw chart-draw--3" pathLength="1" d="M430 340 500 280 560 302 640 232 700 262 778 178 840 196M560 302 600 356 700 262M500 280 540 190 640 232" fill="none" stroke="currentColor" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
-          <g class="chart-stars">
-            <circle cx="430" cy="340" r="2.4"/><circle cx="500" cy="280" r="3"/><circle cx="560" cy="302" r="2.2"/><circle cx="640" cy="232" r="3.6"/><circle cx="700" cy="262" r="2.6"/><circle cx="778" cy="178" r="3"/><circle cx="840" cy="196" r="2.2"/><circle cx="600" cy="356" r="2"/><circle cx="540" cy="190" r="2.4"/>
-          </g>
-          <g class="chart-lettering">
-            <text x="640" y="70" text-anchor="middle">N</text>
-            <text x="822" y="255" text-anchor="middle">E</text>
-            <text x="640" y="442" text-anchor="middle">S</text>
-            <text x="458" y="255" text-anchor="middle">W</text>
-          </g>
+      <div class="hero__scene" aria-hidden="true">
+        <div class="hero__frame">
+          <img class="hero__image"
+               src="assets/img/dreamscape-hero-1400.webp"
+               srcset="assets/img/dreamscape-hero-640.webp 640w, assets/img/dreamscape-hero-960.webp 960w, assets/img/dreamscape-hero-1400.webp 1400w"
+               sizes="100vw" width="1400" height="756"
+               alt="" fetchpriority="high" decoding="async">
+        </div>
+        <div class="hero__grade"></div>
+
+        <svg class="hero__stars" viewBox="0 0 1440 810" preserveAspectRatio="xMidYMid slice" focusable="false">
+          <circle class="hstar hstar--tw1" cx="771.2" cy="300.3" r="1.53" fill="currentColor" opacity="0.58"/>
+          <circle class="hstar hstar--tw1" cx="312.5" cy="61.4" r="0.58" fill="currentColor" opacity="0.64"/>
+          <circle class="hstar hstar--tw1" cx="428.1" cy="221.6" r="1.50" fill="currentColor" opacity="0.71"/>
+          <circle class="hstar hstar--tw1" cx="365.9" cy="104.4" r="0.68" fill="currentColor" opacity="0.49"/>
+          <circle class="hstar hstar--tw2" cx="558.1" cy="460.4" r="0.97" fill="currentColor" opacity="0.63"/>
+          <circle class="hstar hstar--tw2" cx="1084.0" cy="238.8" r="0.81" fill="currentColor" opacity="0.84"/>
+          <circle class="hstar hstar--tw2" cx="1090.9" cy="118.3" r="1.08" fill="currentColor" opacity="0.70"/>
+          <circle class="hstar hstar--tw2" cx="984.1" cy="269.4" r="0.97" fill="currentColor" opacity="0.57"/>
+          <circle class="hstar hstar--tw2" cx="302.1" cy="339.7" r="0.55" fill="currentColor" opacity="0.79"/>
+          <circle class="hstar hstar--tw2" cx="115.6" cy="351.4" r="0.75" fill="currentColor" opacity="0.53"/>
+          <circle class="hstar hstar--tw2" cx="799.4" cy="281.2" r="0.58" fill="currentColor" opacity="0.83"/>
+          <circle class="hstar hstar--tw2" cx="1253.4" cy="105.5" r="0.87" fill="currentColor" opacity="0.37"/>
+          <circle class="hstar" cx="1198.5" cy="133.8" r="0.74" fill="currentColor" opacity="0.49"/>
+          <circle class="hstar" cx="321.3" cy="229.4" r="0.64" fill="currentColor" opacity="0.75"/>
+          <circle class="hstar" cx="52.2" cy="392.3" r="0.63" fill="currentColor" opacity="0.76"/>
+          <circle class="hstar" cx="74.1" cy="300.3" r="0.65" fill="currentColor" opacity="0.39"/>
+          <circle class="hstar" cx="280.2" cy="421.8" r="0.66" fill="currentColor" opacity="0.77"/>
+          <circle class="hstar" cx="110.3" cy="334.7" r="1.62" fill="currentColor" opacity="0.64"/>
+          <circle class="hstar" cx="546.7" cy="518.9" r="0.80" fill="currentColor" opacity="0.87"/>
+          <circle class="hstar" cx="498.0" cy="516.5" r="1.36" fill="currentColor" opacity="0.41"/>
+          <circle class="hstar" cx="944.4" cy="148.2" r="0.63" fill="currentColor" opacity="0.61"/>
+          <circle class="hstar" cx="473.3" cy="37.7" r="1.03" fill="currentColor" opacity="0.74"/>
+          <circle class="hstar" cx="1220.7" cy="131.8" r="0.58" fill="currentColor" opacity="0.44"/>
+          <circle class="hstar" cx="392.3" cy="10.0" r="0.91" fill="currentColor" opacity="0.42"/>
+          <circle class="hstar" cx="996.3" cy="85.6" r="0.95" fill="currentColor" opacity="0.83"/>
+          <circle class="hstar" cx="627.9" cy="172.4" r="0.69" fill="currentColor" opacity="0.62"/>
+          <circle class="hstar" cx="309.7" cy="140.0" r="0.58" fill="currentColor" opacity="0.46"/>
+          <circle class="hstar" cx="1015.6" cy="431.9" r="1.02" fill="currentColor" opacity="0.70"/>
+          <circle class="hstar" cx="534.0" cy="378.5" r="0.58" fill="currentColor" opacity="0.79"/>
+          <circle class="hstar" cx="1417.6" cy="123.8" r="1.71" fill="currentColor" opacity="0.63"/>
+          <circle class="hstar" cx="1280.2" cy="504.7" r="0.73" fill="currentColor" opacity="0.45"/>
+          <circle class="hstar" cx="317.3" cy="97.8" r="1.43" fill="currentColor" opacity="0.50"/>
+          <circle class="hstar" cx="356.8" cy="139.9" r="1.08" fill="currentColor" opacity="0.69"/>
+          <circle class="hstar" cx="15.4" cy="119.9" r="0.99" fill="currentColor" opacity="0.45"/>
+          <circle class="hstar" cx="703.6" cy="170.1" r="0.63" fill="currentColor" opacity="0.88"/>
+          <circle class="hstar" cx="54.0" cy="337.8" r="0.80" fill="currentColor" opacity="0.54"/>
+          <circle class="hstar" cx="819.4" cy="439.8" r="0.56" fill="currentColor" opacity="0.49"/>
+          <circle class="hstar" cx="165.6" cy="282.9" r="0.86" fill="currentColor" opacity="0.55"/>
+          <circle class="hstar" cx="1290.7" cy="455.6" r="0.61" fill="currentColor" opacity="0.87"/>
+          <circle class="hstar" cx="14.2" cy="469.4" r="0.97" fill="currentColor" opacity="0.44"/>
+          <circle class="hstar" cx="1333.8" cy="197.9" r="1.14" fill="currentColor" opacity="0.43"/>
+          <circle class="hstar" cx="635.0" cy="89.5" r="0.71" fill="currentColor" opacity="0.72"/>
+          <circle class="hstar" cx="72.4" cy="185.6" r="1.02" fill="currentColor" opacity="0.80"/>
+          <circle class="hstar" cx="524.8" cy="187.4" r="1.13" fill="currentColor" opacity="0.89"/>
+          <circle class="hstar" cx="1082.6" cy="99.2" r="1.12" fill="currentColor" opacity="0.87"/>
+          <circle class="hstar" cx="1227.3" cy="458.8" r="0.64" fill="currentColor" opacity="0.39"/>
+          <circle class="hstar" cx="1426.0" cy="82.5" r="0.68" fill="currentColor" opacity="0.37"/>
+          <circle class="hstar" cx="211.5" cy="213.5" r="0.63" fill="currentColor" opacity="0.72"/>
+          <circle class="hstar" cx="425.5" cy="145.1" r="0.81" fill="currentColor" opacity="0.76"/>
+          <circle class="hstar" cx="1272.6" cy="414.4" r="0.61" fill="currentColor" opacity="0.53"/>
+          <circle class="hstar" cx="1331.7" cy="277.4" r="1.86" fill="currentColor" opacity="0.36"/>
+          <circle class="hstar" cx="825.1" cy="498.5" r="0.77" fill="currentColor" opacity="0.85"/>
+          <circle class="hstar" cx="1400.7" cy="499.4" r="0.95" fill="currentColor" opacity="0.85"/>
+          <circle class="hstar" cx="424.6" cy="160.2" r="1.65" fill="currentColor" opacity="0.79"/>
+          <circle class="hstar" cx="481.3" cy="406.5" r="1.70" fill="currentColor" opacity="0.55"/>
+          <circle class="hstar" cx="1067.6" cy="81.0" r="0.65" fill="currentColor" opacity="0.46"/>
+          <circle class="hstar" cx="326.3" cy="339.5" r="0.70" fill="currentColor" opacity="0.45"/>
+          <circle class="hstar" cx="437.4" cy="177.0" r="0.65" fill="currentColor" opacity="0.62"/>
         </svg>
-        <div class="hero__shafts" aria-hidden="true"><span></span><span></span></div>
-        <div class="hero__moon" aria-hidden="true"></div>
-        <div class="hero__window-glow" aria-hidden="true"></div>
-        <div class="hero__fog hero__fog--far" aria-hidden="true"></div>
-        <div class="hero__fog hero__fog--near" aria-hidden="true"></div>
-        <canvas class="hero__particles" id="hero-particles" aria-hidden="true"></canvas>
-        <svg class="hero__constellation" viewBox="0 0 600 320" aria-hidden="true" focusable="false">
-          <path d="M40 250 150 180 238 214 330 120 430 150 548 60M238 214 300 260 430 150M150 180 190 96 330 120" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
-          <circle cx="40" cy="250" r="3"/><circle cx="150" cy="180" r="4"/><circle cx="238" cy="214" r="3.4"/><circle cx="330" cy="120" r="4.6"/><circle cx="430" cy="150" r="3.4"/><circle cx="548" cy="60" r="4"/><circle cx="190" cy="96" r="2.8"/><circle cx="300" cy="260" r="2.6"/>
-        </svg>
-        <svg class="hero__silhouette" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
-          <path d="M0 900V718c34-14 52-40 58-78 22 6 38 2 50-14 10 20 28 30 54 30-8-34 2-60 30-80 4 26 18 44 42 54-20 14-30 34-30 60 30-10 52-30 66-60 8 22 4 44-12 66 34-4 58-20 72-48 10 16 8 36-6 58 30-12 46-34 48-66 30 22 42 52 36 90 40-10 66-34 78-72 26 28 32 62 18 102-26 18-44 40-54 66H0Z"/>
-          <path d="M1440 900V774c-28-8-44-26-48-54-24 8-42 4-54-12-8 18-24 28-48 30 10-28 4-50-18-66 26-20 38-46 36-78 24 10 42 28 54 52 4-30 22-50 54-60 2 24-6 44-24 60 28 6 48 24 60 52V900Z" opacity=".82"/>
-          <path d="M1440 0v210c-26-8-42-26-46-54-18 34-42 48-72 42 16-26 20-54 12-84 26 8 44 24 54 48 4-36 22-60 52-72V0Z" opacity=".7"/>
-        </svg>
-        <div class="hero__veil" aria-hidden="true"></div>
-        <div class="hero__atmosphere" aria-hidden="true"></div>
-        <div class="hero__scan" aria-hidden="true"></div>
-        <div class="hero__reticle" aria-hidden="true"><span></span></div>
-        <div class="hero__pointer-light" aria-hidden="true"></div>
+
+        <div class="hero__orbit" aria-hidden="true">
+          <span class="hero__orbit-ring hero__orbit-ring--a"></span>
+          <span class="hero__orbit-ring hero__orbit-ring--b"></span>
+          <span class="hero__orbit-ring hero__orbit-ring--c"></span>
+          <span class="hero__orbit-sat"><i></i></span>
+        </div>
+
+        <div class="hero__fog hero__fog--far"></div>
+        <div class="hero__aurora"><span></span><span></span><span></span></div>
+        <div class="hero__fog hero__fog--near"></div>
+        <div class="hero__beam hero__beam--a"></div>
+        <div class="hero__beam hero__beam--b"></div>
+
+        <div class="hero__constellation" data-constellation>
+          <svg class="hero__constellation-lines" viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
+            <path class="constellation-path" pathLength="1" d="M8 74 22 52 34 60 48 30 62 40 78 14 92 22M34 60 42 82 62 40M22 52 28 22 48 30"/>
+          </svg>
+          <span class="cstar cstar--1" data-cstar></span>
+          <span class="cstar cstar--2" data-cstar></span>
+          <span class="cstar cstar--3" data-cstar></span>
+          <span class="cstar cstar--4" data-cstar></span>
+          <span class="cstar cstar--5" data-cstar></span>
+          <span class="cstar cstar--6" data-cstar></span>
+          <span class="cstar cstar--7" data-cstar></span>
+          <span class="cstar cstar--8" data-cstar></span>
+          <span class="cstar cstar--9" data-cstar></span>
+        </div>
+
+        <div class="hero__meteors">
+          <span class="hero__meteor" data-meteor></span>
+          <span class="hero__meteor" data-meteor></span>
+          <span class="hero__meteor" data-meteor></span>
+        </div>
+        <div class="hero__spot"></div>
+        <div class="hero__scan"></div>
+        <div class="hero__vignette"></div>
       </div>
 
-      <button class="hero__moon-button" type="button" aria-label="Moonlight pulse" data-moon-pulse></button>
-      <svg class="hero__spark hero__spark--a" aria-hidden="true"><use href="#icon-star4"/></svg>
-      <svg class="hero__spark hero__spark--b" aria-hidden="true"><use href="#icon-star4"/></svg>
+      <button class="hero__moon" type="button" aria-label="Send a meteor shower across the dreamscape" data-moon-pulse>
+        <span class="hero__moon-ring" aria-hidden="true"></span>
+        <span class="hero__moon-ring hero__moon-ring--b" aria-hidden="true"></span>
+      </button>
 
       <div class="container hero__inner">
         <div class="hero__copy">
           <p class="hero__kicker" data-hero>
-            <svg class="hero__kicker-star" aria-hidden="true"><use href="#icon-star4"/></svg>
+            <svg aria-hidden="true"><use href="#icon-star4"/></svg>
             <span>A personal archive</span>
             <span class="hero__kicker-line" aria-hidden="true"></span>
+            <span class="hero__kicker-tag">Digital dreamscape</span>
           </p>
 
-          <h1 class="hero__title" id="hero-title" tabindex="-1" data-hero aria-label="ARTHUR.EXE"><span class="hero__word" aria-hidden="true"><span class="hero__char">A</span><span class="hero__char">R</span><span class="hero__char">T</span><span class="hero__char">H</span><span class="hero__char">U</span><span class="hero__char">R</span><span class="hero__char hero__char--dot">.</span><span class="hero__char">E</span><span class="hero__char">X</span><span class="hero__char">E</span></span></h1>
-          <p class="hero__subtitle" data-hero>// personal archive. v1.0</p>
+          <h1 class="hero__title" id="hero-title" tabindex="-1" data-hero aria-label="ARTHUR.EXE"><span class="hero__word" aria-hidden="true"><span class="hero__char">A</span><span class="hero__char">R</span><span class="hero__char">T</span><span class="hero__char">H</span><span class="hero__char">U</span><span class="hero__char">R</span><span class="hero__char hero__char--dot">.</span><span class="hero__char hero__char--cut">E</span><span class="hero__char hero__char--cut">X</span><span class="hero__char hero__char--cut">E</span></span></h1>
+
+          <div class="hero__meta" data-hero>
+            <p class="hero__subtitle">// personal archive. v1.0</p>
+            <p class="hero__coords"><span>Archive 001</span><span class="hero__coords-dot" aria-hidden="true"></span><span>Night sector</span></p>
+          </div>
 
           <p class="hero__intro" data-hero>Welcome to my little corner of the internet.</p>
           <p class="hero__support" data-hero>Things I build, things I enjoy, and everything in between.</p>
@@ -301,7 +412,7 @@
               <span>Explore the archive</span>
               <svg aria-hidden="true"><use href="#icon-arrow-down"/></svg>
             </a>
-            <a class="button button--ghost" href="#logbook" data-magnetic>
+            <a class="button button--text" href="#logbook">
               <span>Read the logbook</span>
               <svg aria-hidden="true"><use href="#icon-arrow-right"/></svg>
             </a>
@@ -309,7 +420,6 @@
         </div>
 
         <nav class="hero__quote hero__index" data-hero aria-label="Archive index">
-          <span class="frame-corners" aria-hidden="true"></span>
           <p class="hero__index-title"><span>In this archive</span><svg aria-hidden="true"><use href="#icon-star4"/></svg></p>
           <ol class="hero__index-list">
             <li><a href="#currently"><span class="hero__index-num">02</span><span class="hero__index-name">Currently</span><svg aria-hidden="true"><use href="#icon-arrow-right"/></svg></a></li>
@@ -321,234 +431,320 @@
       </div>
 
       <a class="hero__scroll" href="#currently" data-hero aria-label="Scroll to the Currently section">
-        <span class="hero__scroll-label">Scroll</span>
-        <span class="hero__scroll-track" aria-hidden="true"></span>
+        <span class="hero__scroll-label">Scroll to enter</span>
+        <span class="hero__scroll-track" aria-hidden="true"><i></i></span>
       </a>
       <p class="sr-only" role="status" aria-live="polite" id="hero-status"></p>
     </section>
 
-    <div class="section-rule" data-reveal="fade" data-pause-offscreen aria-hidden="true">
-      <div class="container section-rule__inner">
-        <span class="section-rule__line"></span>
-        <svg class="section-rule__branch" viewBox="0 0 150 28"><use href="#orn-branch"/></svg>
-        <svg class="section-rule__star"><use href="#icon-star4"/></svg>
-        <svg class="section-rule__branch section-rule__branch--flip" viewBox="0 0 150 28"><use href="#orn-branch"/></svg>
-        <span class="section-rule__line"></span>
-      </div>
-    </div>
-
     <!-- ============================================================
-         SECTION 02 — CURRENTLY
-         EDIT: replace the bracketed placeholders with real notes.
+         SECTION 02 — THE CURRENT STATE
+         EDIT: replace the bracketed placeholders with real notes, or
+         use the Edit buttons to keep a private draft in this browser.
          ============================================================ -->
-    <section class="section section--currently" id="currently" tabindex="-1" data-nav-section data-scene data-pause-offscreen aria-labelledby="currently-title">
-      <span class="section-watermark section-watermark--right" aria-hidden="true">02</span>
+    <section class="section now" id="currently" tabindex="-1" data-nav-section data-pause-offscreen aria-labelledby="currently-title">
+      <span class="section-index" aria-hidden="true">02</span>
       <div class="container">
         <header class="section-head" data-reveal>
-          <div>
-            <h2 class="section-title" id="currently-title"><span class="section-title__mark" aria-hidden="true"></span><span class="section-title__text"><span class="section-title__line">02 / Currently</span></span></h2>
-            <p class="section-sub">A small record of what has my attention. Still being filled in.</p>
+          <p class="section-kicker"><span class="section-kicker__dot" aria-hidden="true"></span>02 / Signal</p>
+          <div class="section-head__split">
+            <h2 class="section-title" id="currently-title">The current <em>state</em></h2>
+            <div class="section-head__side">
+              <p class="section-sub">A small record of what has my attention. Still being filled in.</p>
+              <p class="section-note">Snapshot · [Add date]</p>
+            </div>
           </div>
-          <p class="section-note">Snapshot · [Add date]</p>
         </header>
 
-        <div class="currently-grid">
-          <div class="currently-panel" data-reveal="left" data-reveal-delay="80">
+        <div class="now-grid">
+          <div class="currently-panel now-panel" data-reveal="left">
             <span class="frame-corners" aria-hidden="true"></span>
-            <div class="currently-panel__head">
-              <span class="currently-panel__title">Currently <span class="caret" aria-hidden="true">▸</span></span>
-              <span class="currently-panel__signal">Editable snapshot</span>
+            <div class="now-panel__head">
+              <span class="currently-panel__title">Now <span class="caret" aria-hidden="true">▸</span></span>
+              <span class="currently-panel__signal">Editable fields · drafts stay in this browser</span>
             </div>
 
-            <dl class="currently-list">
-              <div class="currently-row">
-                <dt>Building</dt>
-                <dd><span class="currently-row__value currently-row__placeholder">[Add project]</span><span class="currently-row__note">[Add a short note]</span></dd>
-              </div>
-              <div class="currently-row">
-                <dt>Learning</dt>
-                <dd><span class="currently-row__value currently-row__placeholder">[Add topic]</span><span class="currently-row__note">[Add a short note]</span></dd>
-              </div>
-              <div class="currently-row">
-                <dt>Playing</dt>
-                <dd><span class="currently-row__value currently-row__placeholder">[Add game]</span><span class="currently-row__note">[Add a short note]</span></dd>
-              </div>
-              <div class="currently-row">
-                <dt>Reading</dt>
-                <dd><span class="currently-row__value currently-row__placeholder">[Add book]</span><span class="currently-row__note">[Add a short note]</span></dd>
-              </div>
-            </dl>
+            <div class="currently-list now-list">
+              <article class="currently-row now-field" data-now-field="building">
+                <div class="now-field__top">
+                  <span class="now-field__label"><svg aria-hidden="true"><use href="#icon-build"/></svg>Building</span>
+                  <span class="now-field__tools">
+                    <span class="now-field__signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                    <button class="now-field__edit" type="button" data-now-edit="building" aria-label="Edit the Building field" aria-expanded="false" aria-controls="now-form-building"><svg aria-hidden="true"><use href="#icon-pencil"/></svg><span>Edit</span></button>
+                  </span>
+                </div>
+                <div class="now-field__body">
+                  <svg class="now-field__art now-field__art--build" viewBox="0 0 120 64" aria-hidden="true" focusable="false">
+                    <path d="M8 56h104M18 56V34l16-10 16 10v22M18 42h32M50 56V42l18-11 18 11v14M68 48h24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+                    <circle class="art-dot" cx="92" cy="18" r="2.4"/><path d="M92 20v10M84 26h16" fill="none" stroke="currentColor" stroke-width="1"/>
+                  </svg>
+                  <div class="now-field__text">
+                    <p class="currently-row__value currently-row__placeholder" data-now-value="building">[Add project]</p>
+                    <p class="currently-row__note" data-now-note="building">[Add a short note]</p>
+                  </div>
+                </div>
+                <form class="now-form" id="now-form-building" data-now-form="building" hidden>
+                  <label class="now-form__field"><span>Building</span><input type="text" name="value" maxlength="80" placeholder="[Add project]" data-now-input="value" autocomplete="off"></label>
+                  <label class="now-form__field"><span>Short note</span><input type="text" name="note" maxlength="120" placeholder="[Add a short note]" data-now-input="note" autocomplete="off"></label>
+                  <div class="now-form__actions">
+                    <button class="button button--small button--primary" type="submit">Keep draft</button>
+                    <button class="button button--small button--ghost" type="button" data-now-cancel="building">Cancel</button>
+                  </div>
+                </form>
+              </article>
+
+              <article class="currently-row now-field" data-now-field="learning">
+                <div class="now-field__top">
+                  <span class="now-field__label"><svg aria-hidden="true"><use href="#icon-learn"/></svg>Learning</span>
+                  <span class="now-field__tools">
+                    <span class="now-field__signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                    <button class="now-field__edit" type="button" data-now-edit="learning" aria-label="Edit the Learning field" aria-expanded="false" aria-controls="now-form-learning"><svg aria-hidden="true"><use href="#icon-pencil"/></svg><span>Edit</span></button>
+                  </span>
+                </div>
+                <div class="now-field__body">
+                  <svg class="now-field__art now-field__art--learn" viewBox="0 0 120 64" aria-hidden="true" focusable="false">
+                    <circle cx="60" cy="34" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/>
+                    <ellipse cx="60" cy="34" rx="34" ry="12" transform="rotate(24 60 34)" fill="none" stroke="currentColor" stroke-width="1"/>
+                    <ellipse cx="60" cy="34" rx="34" ry="12" transform="rotate(-24 60 34)" fill="none" stroke="currentColor" stroke-width="1"/>
+                    <circle class="art-dot" cx="88" cy="20" r="2.2"/><circle class="art-dot" cx="34" cy="24" r="1.8"/>
+                  </svg>
+                  <div class="now-field__text">
+                    <p class="currently-row__value currently-row__placeholder" data-now-value="learning">[Add topic]</p>
+                    <p class="currently-row__note" data-now-note="learning">[Add a short note]</p>
+                  </div>
+                </div>
+                <form class="now-form" id="now-form-learning" data-now-form="learning" hidden>
+                  <label class="now-form__field"><span>Learning</span><input type="text" name="value" maxlength="80" placeholder="[Add topic]" data-now-input="value" autocomplete="off"></label>
+                  <label class="now-form__field"><span>Short note</span><input type="text" name="note" maxlength="120" placeholder="[Add a short note]" data-now-input="note" autocomplete="off"></label>
+                  <div class="now-form__actions">
+                    <button class="button button--small button--primary" type="submit">Keep draft</button>
+                    <button class="button button--small button--ghost" type="button" data-now-cancel="learning">Cancel</button>
+                  </div>
+                </form>
+              </article>
+
+              <article class="currently-row now-field" data-now-field="playing">
+                <div class="now-field__top">
+                  <span class="now-field__label"><svg aria-hidden="true"><use href="#icon-play"/></svg>Playing</span>
+                  <span class="now-field__tools">
+                    <span class="now-field__signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                    <button class="now-field__edit" type="button" data-now-edit="playing" aria-label="Edit the Playing field" aria-expanded="false" aria-controls="now-form-playing"><svg aria-hidden="true"><use href="#icon-pencil"/></svg><span>Edit</span></button>
+                  </span>
+                </div>
+                <div class="now-field__body">
+                  <svg class="now-field__art now-field__art--play" viewBox="0 0 120 64" aria-hidden="true" focusable="false">
+                    <rect x="26" y="18" width="68" height="30" rx="15" fill="none" stroke="currentColor" stroke-width="1.2"/>
+                    <path d="M40 28v10M35 33h10" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+                    <circle class="art-dot" cx="72" cy="30" r="2.2"/><circle class="art-dot" cx="81" cy="37" r="2.2"/>
+                  </svg>
+                  <div class="now-field__text">
+                    <p class="currently-row__value currently-row__placeholder" data-now-value="playing">[Add game]</p>
+                    <p class="currently-row__note" data-now-note="playing">[Add a short note]</p>
+                  </div>
+                </div>
+                <form class="now-form" id="now-form-playing" data-now-form="playing" hidden>
+                  <label class="now-form__field"><span>Playing</span><input type="text" name="value" maxlength="80" placeholder="[Add game]" data-now-input="value" autocomplete="off"></label>
+                  <label class="now-form__field"><span>Short note</span><input type="text" name="note" maxlength="120" placeholder="[Add a short note]" data-now-input="note" autocomplete="off"></label>
+                  <div class="now-form__actions">
+                    <button class="button button--small button--primary" type="submit">Keep draft</button>
+                    <button class="button button--small button--ghost" type="button" data-now-cancel="playing">Cancel</button>
+                  </div>
+                </form>
+              </article>
+
+              <article class="currently-row now-field" data-now-field="reading">
+                <div class="now-field__top">
+                  <span class="now-field__label"><svg aria-hidden="true"><use href="#icon-read"/></svg>Reading</span>
+                  <span class="now-field__tools">
+                    <span class="now-field__signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                    <button class="now-field__edit" type="button" data-now-edit="reading" aria-label="Edit the Reading field" aria-expanded="false" aria-controls="now-form-reading"><svg aria-hidden="true"><use href="#icon-pencil"/></svg><span>Edit</span></button>
+                  </span>
+                </div>
+                <div class="now-field__body">
+                  <svg class="now-field__art now-field__art--read" viewBox="0 0 120 64" aria-hidden="true" focusable="false">
+                    <path d="M60 22c-8-5-15-6-26-6v32c11 0 18 1 26 6m0-32c8-5 15-6 26-6v32c-11 0-18 1-26 6m0-32v32" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+                    <path d="M42 28c4 0 7 .6 10 1.6M42 35c4 0 7 .6 10 1.6M68 30c4-1.2 8-1.7 12-1.8M68 37c4-1.2 8-1.7 12-1.8" fill="none" stroke="currentColor" stroke-width="1" opacity=".7"/>
+                  </svg>
+                  <div class="now-field__text">
+                    <p class="currently-row__value currently-row__placeholder" data-now-value="reading">[Add book]</p>
+                    <p class="currently-row__note" data-now-note="reading">[Add a short note]</p>
+                  </div>
+                </div>
+                <form class="now-form" id="now-form-reading" data-now-form="reading" hidden>
+                  <label class="now-form__field"><span>Reading</span><input type="text" name="value" maxlength="80" placeholder="[Add book]" data-now-input="value" autocomplete="off"></label>
+                  <label class="now-form__field"><span>Short note</span><input type="text" name="note" maxlength="120" placeholder="[Add a short note]" data-now-input="note" autocomplete="off"></label>
+                  <div class="now-form__actions">
+                    <button class="button button--small button--primary" type="submit">Keep draft</button>
+                    <button class="button button--small button--ghost" type="button" data-now-cancel="reading">Cancel</button>
+                  </div>
+                </form>
+              </article>
+            </div>
           </div>
 
-          <aside class="currently-aside" data-reveal="right" data-reveal-delay="180" aria-label="About this section">
+          <aside class="now-aside currently-aside" data-reveal="right" aria-label="About this section">
+            <svg class="now-aside__dial" viewBox="0 0 260 260" aria-hidden="true" focusable="false">
+              <circle cx="130" cy="130" r="112" fill="none" stroke="currentColor" stroke-width=".8"/>
+              <circle cx="130" cy="130" r="92" fill="none" stroke="currentColor" stroke-width=".6" stroke-dasharray="1.4 8"/>
+              <circle cx="130" cy="130" r="62" fill="none" stroke="currentColor" stroke-width=".8"/>
+              <ellipse cx="130" cy="130" rx="112" ry="40" transform="rotate(-26 130 130)" fill="none" stroke="currentColor" stroke-width=".7"/>
+              <path d="M130 12v26M130 222v26M12 130h26M222 130h26M46 46l18 18M196 196l18 18M214 46l-18 18M64 196l-18 18" fill="none" stroke="currentColor" stroke-width=".9"/>
+              <circle cx="130" cy="130" r="5" fill="currentColor"/>
+              <circle class="dial-sat" cx="206" cy="76" r="3" fill="currentColor"/>
+              <path d="M40 176 78 168 104 132 154 140 186 96 222 108" fill="none" stroke="currentColor" stroke-width=".7" stroke-dasharray="1.5 4"/>
+            </svg>
             <p class="currently-aside__label"><svg aria-hidden="true"><use href="#icon-star4"/></svg>From the desk</p>
             <p class="currently-aside__quote">A snapshot, not a status feed.</p>
-            <p class="currently-aside__body">This section is ready for real notes about what I am building, learning, playing and reading. Anything shown in [brackets] is a placeholder waiting to be filled in.</p>
+            <p class="currently-aside__body">This section is ready for real notes about what I am building, learning, playing and reading. Anything shown in [brackets] is a placeholder waiting to be filled in. Use Edit to try a private draft: drafts stay in this browser and never leave this device.</p>
+            <dl class="now-key">
+              <div><dt>Channels</dt><dd>04</dd></div>
+              <div><dt>Drafts</dt><dd>This device only</dd></div>
+            </dl>
           </aside>
         </div>
       </div>
+      <p class="sr-only" role="status" aria-live="polite" id="now-status"></p>
     </section>
 
-    <div class="section-rule" data-reveal="fade" data-pause-offscreen aria-hidden="true">
-      <div class="container section-rule__inner">
-        <span class="section-rule__line"></span>
-        <svg class="section-rule__branch" viewBox="0 0 150 28"><use href="#orn-branch"/></svg>
-        <svg class="section-rule__star"><use href="#icon-star4"/></svg>
-        <svg class="section-rule__branch section-rule__branch--flip" viewBox="0 0 150 28"><use href="#orn-branch"/></svg>
-        <span class="section-rule__line"></span>
-      </div>
-    </div>
-
     <!-- ============================================================
-         SECTION 03 — MY PROJECTS
-         Each card opens an in-page dossier. Real project URLs live in
-         assets/js/projects.js (left empty until a real destination exists).
+         SECTION 03 — PROJECT UNIVERSE
+         Three different environments, not three equal cards. Each one
+         wakes on hover, focus or tap. Dossier copy lives in projects.js.
          ============================================================ -->
-    <section class="section section--projects" id="projects" data-nav-section data-scene data-pause-offscreen aria-labelledby="projects-title">
-      <span class="section-watermark section-watermark--left" aria-hidden="true">03</span>
-      <svg class="section-orbit" viewBox="0 0 600 600" aria-hidden="true" focusable="false">
-        <circle cx="300" cy="300" r="252" fill="none" stroke="currentColor" stroke-width="1"/>
-        <circle cx="300" cy="300" r="196" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="2 9"/>
-        <circle cx="300" cy="300" r="128" fill="none" stroke="currentColor" stroke-width="1" opacity=".7"/>
-        <circle cx="486" cy="164" r="5" fill="currentColor"/>
-        <circle cx="138" cy="392" r="3.5" fill="currentColor"/>
-        <path d="M300 40v22M300 538v22M40 300h22M538 300h22" fill="none" stroke="currentColor" stroke-width="1.4"/>
-      </svg>
+    <section class="section projects" id="projects" data-nav-section data-pause-offscreen aria-labelledby="projects-title">
+      <span class="section-index section-index--left" aria-hidden="true">03</span>
       <div class="container">
         <header class="section-head" data-reveal>
-          <div>
-            <h2 class="section-title" id="projects-title"><span class="section-title__mark" aria-hidden="true"></span><span class="section-title__text"><span class="section-title__line">03 / The Projects</span></span></h2>
-            <p class="section-sub">Things I build.</p>
+          <p class="section-kicker"><span class="section-kicker__dot" aria-hidden="true"></span>03 / Project universe</p>
+          <div class="section-head__split">
+            <h2 class="section-title" id="projects-title">Three <em>worlds</em>, built in the dark.</h2>
+            <div class="section-head__side">
+              <p class="section-sub">Things I build.</p>
+              <p class="section-note">Hover, focus or tap a world to wake it.</p>
+            </div>
           </div>
-          <a class="section-action" href="#project-grid">Explore <svg aria-hidden="true"><use href="#icon-arrow-right"/></svg></a>
         </header>
 
-        <div class="projects-grid" id="project-grid">
-          <div class="project-reveal" data-reveal="zoom" data-reveal-delay="60">
-            <article class="project-card project-card--aether" data-tilt>
-              <div class="project-card__media">
-                <img src="assets/img/project-aether-800.webp"
-                     srcset="assets/img/project-aether-480.webp 480w, assets/img/project-aether-800.webp 800w"
-                     sizes="(max-width: 640px) calc(100vw - 2.5rem), (max-width: 979px) 300px, 390px"
-                     width="800" height="533" loading="lazy" decoding="async"
-                     alt="A luminous lavender spiral galaxy turning in deep space.">
-                <span class="project-card__fx project-card__fx--orbital" aria-hidden="true">
-                  <span class="fx-orbit-glow"></span>
-                  <span class="fx-ring fx-ring--1"></span>
-                  <span class="fx-ring fx-ring--2"></span>
-                  <span class="fx-ring fx-ring--3"></span>
-                  <span class="fx-orbit fx-orbit--a"><span class="fx-satellite"></span></span>
-                  <span class="fx-orbit fx-orbit--b"><span class="fx-satellite fx-satellite--b"></span></span>
-                  <span class="fx-planet"><span></span></span>
-                  <span class="fx-deploy"></span>
-                  <span class="fx-tag">Orbital field</span>
-                </span>
-                <span class="project-card__plate">Project I</span>
-                <svg class="project-card__sigil" aria-hidden="true"><use href="#sigil-aether"/></svg>
-                <span class="project-card__curtain" aria-hidden="true"></span>
+        <div class="projects-stage" id="project-grid">
+          <article class="project-card project-card--aether" data-project="aether" data-reveal="zoom" data-reveal-delay="40" aria-labelledby="project-aether-title">
+            <div class="project-card__media" data-tilt>
+              <img src="assets/img/project-aether-800.webp"
+                   srcset="assets/img/project-aether-480.webp 480w, assets/img/project-aether-800.webp 800w"
+                   sizes="(max-width: 640px) calc(100vw - 2.5rem), (max-width: 979px) 420px, 700px"
+                   width="800" height="533" loading="lazy" decoding="async"
+                   alt="A luminous lavender spiral galaxy turning in deep space.">
+              <div class="project-card__fx project-card__fx--orbital" aria-hidden="true">
+                <span class="fx-orbit-glow"></span>
+                <span class="fx-ring fx-ring--1"></span>
+                <span class="fx-ring fx-ring--2"></span>
+                <span class="fx-ring fx-ring--3"></span>
+                <span class="fx-orbit fx-orbit--a"><i class="fx-satellite"></i></span>
+                <span class="fx-orbit fx-orbit--b"><i class="fx-satellite fx-satellite--b"></i></span>
+                <span class="fx-planet"><i></i></span>
+                <span class="fx-deploy"></span>
+                <span class="fx-tag">Orbital field</span>
               </div>
-              <div class="project-card__body">
+              <span class="project-card__plate">Project I</span>
+              <svg class="project-card__sigil" aria-hidden="true"><use href="#sigil-aether"/></svg>
+              <span class="project-card__curtain" aria-hidden="true"></span>
+            </div>
+            <div class="project-card__body">
+              <div>
                 <p class="project-card__kicker">Technology &amp; engineering</p>
                 <h3 class="project-card__title" id="project-aether-title">AETHER</h3>
                 <p class="project-card__desc">My personal technology and engineering project.</p>
-                <p class="project-card__meta">Details in dossier</p>
-                <button class="project-card__cta" type="button" data-dossier="aether" aria-haspopup="dialog" aria-controls="project-dialog" aria-label="Explore AETHER — open project dossier">
-                  <span class="bracket" aria-hidden="true">[</span><span>Explore</span><span class="bracket" aria-hidden="true">]</span>
-                  <svg aria-hidden="true"><use href="#icon-arrow-right"/></svg>
-                </button>
               </div>
-            </article>
-          </div>
+              <button class="project-card__cta" type="button" data-dossier="aether" aria-haspopup="dialog" aria-controls="project-dialog" aria-label="Explore AETHER — open project dossier">
+                <span>Open dossier</span>
+                <svg aria-hidden="true"><use href="#icon-arrow-right"/></svg>
+              </button>
+            </div>
+          </article>
 
-          <div class="project-reveal" data-reveal="zoom" data-reveal-delay="160">
-            <article class="project-card project-card--aetrix" data-tilt>
-              <div class="project-card__media">
-                <img src="assets/img/project-aetrix-800.webp"
-                     srcset="assets/img/project-aetrix-480.webp 480w, assets/img/project-aetrix-800.webp 800w"
-                     sizes="(max-width: 640px) calc(100vw - 2.5rem), (max-width: 979px) 300px, 390px"
-                     width="800" height="533" loading="lazy" decoding="async"
-                     alt="A violet-lit computer workspace at night with a monitor showing abstract lines of code and a glowing neural constellation.">
-                <span class="project-card__fx project-card__fx--scan" aria-hidden="true">
-                  <span class="fx-grid"></span>
-                  <svg class="fx-network" viewBox="0 0 400 267" preserveAspectRatio="xMidYMid slice" focusable="false">
-                    <g class="fx-link-base">
-                      <path d="M64 190 132 104 206 148 278 78 334 164"/>
-                      <path d="M132 104 204 52 278 78"/>
-                      <path d="M206 148 204 52"/>
-                      <path d="M64 190 206 148"/>
-                      <path d="M334 164 206 148"/>
-                    </g>
-                    <g class="fx-link-pulse">
-                      <path pathLength="1" d="M64 190 132 104 206 148"/>
-                      <path pathLength="1" d="M204 52 278 78 334 164"/>
-                      <path pathLength="1" d="M206 148 278 78"/>
-                      <path pathLength="1" d="M132 104 64 190"/>
-                      <path pathLength="1" d="M206 148 334 164"/>
-                    </g>
-                    <g class="fx-nodes">
-                      <circle cx="64" cy="190" r="3"/>
-                      <circle cx="132" cy="104" r="3.6"/>
-                      <circle cx="204" cy="52" r="2.6"/>
-                      <circle cx="206" cy="148" r="4.6"/>
-                      <circle cx="278" cy="78" r="3.2"/>
-                      <circle cx="334" cy="164" r="2.8"/>
-                    </g>
-                  </svg>
-                  <span class="fx-scan"></span>
-                  <span class="fx-reticle"></span>
-                  <span class="fx-tag">Signal map</span>
-                </span>
-                <span class="project-card__plate">Project II</span>
-                <svg class="project-card__sigil" aria-hidden="true"><use href="#sigil-aetrix"/></svg>
-                <span class="project-card__curtain" aria-hidden="true"></span>
+          <article class="project-card project-card--aetrix" data-project="aetrix" data-reveal="zoom" data-reveal-delay="120" aria-labelledby="project-aetrix-title">
+            <div class="project-card__media" data-tilt>
+              <img src="assets/img/project-aetrix-800.webp"
+                   srcset="assets/img/project-aetrix-480.webp 480w, assets/img/project-aetrix-800.webp 800w"
+                   sizes="(max-width: 640px) calc(100vw - 2.5rem), (max-width: 979px) 420px, 480px"
+                   width="800" height="533" loading="lazy" decoding="async"
+                   alt="A violet-lit computer workspace at night with a monitor showing abstract lines of code and a glowing neural constellation.">
+              <div class="project-card__fx project-card__fx--scan" aria-hidden="true">
+                <span class="fx-grid"></span>
+                <svg class="fx-network" viewBox="0 0 400 267" preserveAspectRatio="xMidYMid slice" focusable="false">
+                  <g class="fx-link-base">
+                    <path d="M64 190 132 104 206 148 278 78 334 164"/>
+                    <path d="M132 104 204 52 278 78"/>
+                    <path d="M206 148 204 52"/>
+                    <path d="M64 190 206 148"/>
+                    <path d="M334 164 206 148"/>
+                  </g>
+                  <g class="fx-link-pulse">
+                    <path pathLength="1" d="M64 190 132 104 206 148"/>
+                    <path pathLength="1" d="M204 52 278 78 334 164"/>
+                    <path pathLength="1" d="M206 148 278 78"/>
+                    <path pathLength="1" d="M132 104 64 190"/>
+                    <path pathLength="1" d="M206 148 334 164"/>
+                  </g>
+                  <g class="fx-nodes">
+                    <circle cx="64" cy="190" r="3"/><circle cx="132" cy="104" r="3.6"/><circle cx="204" cy="52" r="2.6"/><circle cx="206" cy="148" r="4.6"/><circle cx="278" cy="78" r="3.2"/><circle cx="334" cy="164" r="2.8"/>
+                  </g>
+                </svg>
+                <span class="fx-scan"></span>
+                <span class="fx-reticle"></span>
+                <span class="fx-status"><i></i>Scanning signal map</span>
+                <span class="fx-tag">Signal map</span>
               </div>
-              <div class="project-card__body">
+              <span class="project-card__plate">Project II</span>
+              <svg class="project-card__sigil" aria-hidden="true"><use href="#sigil-aetrix"/></svg>
+              <span class="project-card__curtain" aria-hidden="true"></span>
+            </div>
+            <div class="project-card__body">
+              <div>
                 <p class="project-card__kicker">AI &amp; education</p>
                 <h3 class="project-card__title" id="project-aetrix-title">AETRIX</h3>
                 <p class="project-card__desc">My AI-powered educational and marking project.</p>
-                <p class="project-card__meta">Details in dossier</p>
-                <button class="project-card__cta" type="button" data-dossier="aetrix" aria-haspopup="dialog" aria-controls="project-dialog" aria-label="Explore AETRIX — open project dossier">
-                  <span class="bracket" aria-hidden="true">[</span><span>Explore</span><span class="bracket" aria-hidden="true">]</span>
-                  <svg aria-hidden="true"><use href="#icon-arrow-right"/></svg>
-                </button>
               </div>
-            </article>
-          </div>
+              <button class="project-card__cta" type="button" data-dossier="aetrix" aria-haspopup="dialog" aria-controls="project-dialog" aria-label="Explore AETRIX — open project dossier">
+                <span>Open dossier</span>
+                <svg aria-hidden="true"><use href="#icon-arrow-right"/></svg>
+              </button>
+            </div>
+          </article>
 
-          <div class="project-reveal" data-reveal="zoom" data-reveal-delay="260">
-            <article class="project-card project-card--horizon" data-tilt>
-              <div class="project-card__media">
-                <img src="assets/img/project-horizon-800.webp"
-                     srcset="assets/img/project-horizon-480.webp 480w, assets/img/project-horizon-800.webp 800w"
-                     sizes="(max-width: 640px) calc(100vw - 2.5rem), (max-width: 979px) 300px, 390px"
-                     width="800" height="533" loading="lazy" decoding="async"
-                     alt="A violet city skyline at dusk with a tall spire and reflections on calm water.">
-                <span class="project-card__fx project-card__fx--horizon" aria-hidden="true">
-                  <span class="fx-sky"></span>
-                  <span class="fx-mist"></span>
-                  <span class="fx-horizon-line"></span>
-                  <span class="fx-city-lights"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-                  <svg class="fx-birds" viewBox="0 0 70 24" focusable="false">
-                    <path d="M4 12c4-5 8-5 12 0M16 12c4-5 8-5 12 0M38 7c3-3.5 6-3.5 9 0M47 7c3-3.5 6-3.5 9 0" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-                  </svg>
-                  <span class="fx-tag">Horizon line</span>
-                </span>
-                <span class="project-card__plate">Project III</span>
-                <svg class="project-card__sigil" aria-hidden="true"><use href="#sigil-horizon"/></svg>
-                <span class="project-card__curtain" aria-hidden="true"></span>
+          <article class="project-card project-card--horizon" data-project="horizon" data-reveal="zoom" data-reveal-delay="200" aria-labelledby="project-horizon-title">
+            <div class="project-card__media" data-tilt>
+              <img src="assets/img/project-horizon-800.webp"
+                   srcset="assets/img/project-horizon-480.webp 480w, assets/img/project-horizon-800.webp 800w"
+                   sizes="(max-width: 640px) calc(100vw - 2.5rem), (max-width: 979px) 640px, 1080px"
+                   width="800" height="533" loading="lazy" decoding="async"
+                   alt="A violet city skyline at dusk with a tall spire and reflections on calm water.">
+              <div class="project-card__fx project-card__fx--horizon" aria-hidden="true">
+                <span class="fx-sky"></span>
+                <span class="fx-sun"></span>
+                <span class="fx-mist"></span>
+                <span class="fx-horizon-line"></span>
+                <span class="fx-city-lights"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                <svg class="fx-birds" viewBox="0 0 70 24" focusable="false">
+                  <path d="M4 12c4-5 8-5 12 0M16 12c4-5 8-5 12 0M38 7c3-3.5 6-3.5 9 0M47 7c3-3.5 6-3.5 9 0" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                </svg>
+                <span class="fx-tag">Horizon line</span>
               </div>
-              <div class="project-card__body">
+              <span class="project-card__plate">Project III</span>
+              <svg class="project-card__sigil" aria-hidden="true"><use href="#sigil-horizon"/></svg>
+              <span class="project-card__curtain" aria-hidden="true"></span>
+            </div>
+            <div class="project-card__body">
+              <div>
                 <p class="project-card__kicker">Minecraft &amp; community</p>
                 <h3 class="project-card__title" id="project-horizon-title">HORIZON</h3>
                 <p class="project-card__desc">My Minecraft community and server project.</p>
-                <p class="project-card__meta">Details in dossier</p>
-                <button class="project-card__cta" type="button" data-dossier="horizon" aria-haspopup="dialog" aria-controls="project-dialog" aria-label="Explore HORIZON — open project dossier">
-                  <span class="bracket" aria-hidden="true">[</span><span>Explore</span><span class="bracket" aria-hidden="true">]</span>
-                  <svg aria-hidden="true"><use href="#icon-arrow-right"/></svg>
-                </button>
               </div>
-            </article>
-          </div>
+              <button class="project-card__cta" type="button" data-dossier="horizon" aria-haspopup="dialog" aria-controls="project-dialog" aria-label="Explore HORIZON — open project dossier">
+                <span>Open dossier</span>
+                <svg aria-hidden="true"><use href="#icon-arrow-right"/></svg>
+              </button>
+            </div>
+          </article>
         </div>
       </div>
     </section>
@@ -577,46 +773,49 @@
         <figure class="dossier__figure">
           <span class="frame-corners" aria-hidden="true"></span>
           <img id="dossier-image" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='533'/%3E" width="800" height="533" alt="" decoding="async">
+          <figcaption class="dossier__figure-label">Field record</figcaption>
         </figure>
       </div>
     </dialog>
 
-    <div class="section-rule" data-reveal="fade" data-pause-offscreen aria-hidden="true">
-      <div class="container section-rule__inner">
-        <span class="section-rule__line"></span>
-        <svg class="section-rule__branch" viewBox="0 0 150 28"><use href="#orn-branch"/></svg>
-        <svg class="section-rule__star"><use href="#icon-star4"/></svg>
-        <svg class="section-rule__branch section-rule__branch--flip" viewBox="0 0 150 28"><use href="#orn-branch"/></svg>
-        <span class="section-rule__line"></span>
-      </div>
-    </div>
-
     <!-- ============================================================
          SECTION 04 — THE LIBRARY
-         Click, tap or press Enter on a tile to open its shelf note.
-         EDIT: replace the bracketed shelf notes with real favourites.
+         Five shelves as interactive artifacts. Open a shelf to read
+         its note. EDIT: replace the bracketed notes with real entries.
          ============================================================ -->
-    <section class="section section--library" id="library" data-nav-section data-scene data-pause-offscreen aria-labelledby="library-title">
-      <span class="section-watermark section-watermark--right" aria-hidden="true">04</span>
+    <section class="section library" id="library" data-nav-section data-pause-offscreen aria-labelledby="library-title">
+      <span class="section-index" aria-hidden="true">04</span>
       <div class="container">
         <header class="section-head" data-reveal>
-          <div>
-            <h2 class="section-title" id="library-title"><span class="section-title__mark" aria-hidden="true"></span><span class="section-title__text"><span class="section-title__line">04 / The Library</span></span></h2>
-            <p class="section-sub">A collection of things I love.</p>
+          <p class="section-kicker"><span class="section-kicker__dot" aria-hidden="true"></span>04 / The collection</p>
+          <div class="section-head__split">
+            <h2 class="section-title" id="library-title">A library of <em>small worlds</em>.</h2>
+            <div class="section-head__side">
+              <p class="section-sub">A collection of things I love.</p>
+              <p class="section-note">Five shelves · open one</p>
+            </div>
           </div>
-          <a class="section-action" href="#library-shelves">Browse <svg aria-hidden="true"><use href="#icon-arrow-right"/></svg></a>
         </header>
 
-        <div class="library-shelves" id="library-shelves">
-          <div class="tile-reveal" data-reveal="zoom" data-reveal-delay="40">
-            <button class="archive-tile archive-tile--games" type="button" data-tilt aria-expanded="false" aria-controls="shelf-note-games" aria-label="Games shelf: Play. Enjoy." aria-describedby="shelf-note-games">
-              <span class="archive-tile__plate" aria-hidden="true">Pl. I</span>
-              <svg class="archive-tile__icon" aria-hidden="true"><use href="#icon-gamepad"/></svg>
+        <div class="library-shelves library-stage" id="library-shelves">
+          <div class="artifact artifact--games" data-reveal="zoom" data-reveal-delay="40">
+            <button class="archive-tile archive-tile--games" type="button" aria-expanded="false" aria-controls="shelf-note-games" aria-label="Games shelf: Play. Enjoy." aria-describedby="shelf-note-games">
+              <span class="archive-tile__top"><span class="archive-tile__plate" aria-hidden="true">Pl. I</span><span class="archive-tile__cue" aria-hidden="true"><svg><use href="#icon-plus"/></svg></span></span>
+              <span class="archive-tile__art" aria-hidden="true">
+                <svg viewBox="0 0 220 150" focusable="false">
+                  <rect x="56" y="22" width="108" height="106" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/>
+                  <rect x="72" y="38" width="76" height="48" rx="3" fill="none" stroke="currentColor" stroke-width="1"/>
+                  <path class="art-draw" pathLength="1" d="M84 72c0-10 8-18 18-18h8l10 8 10-8h8c10 0 18 8 18 18"/>
+                  <circle cx="76" cy="36" r="1.6" fill="currentColor"/><circle cx="144" cy="36" r="1.6" fill="currentColor"/>
+                  <path d="M84 108h52M92 116h36" fill="none" stroke="currentColor" stroke-width="1" opacity=".6"/>
+                  <path class="art-pulse" d="M170 52l14-6v28l-14 6M184 46v28" fill="none" stroke="currentColor" stroke-width="1" opacity=".55"/>
+                </svg>
+              </span>
+              <span class="archive-tile__icon-wrap"><svg class="archive-tile__icon" aria-hidden="true"><use href="#icon-gamepad"/></svg></span>
               <span class="archive-tile__name">Games</span>
               <span class="archive-tile__motto">Play. Enjoy.</span>
-              <span class="archive-tile__cue" aria-hidden="true"><svg><use href="#icon-plus"/></svg></span>
               <span class="archive-tile__note" id="shelf-note-games">
-                <span class="archive-tile__note-title">Shelf note</span>
+                <span class="archive-tile__note-title">Shelf note <i aria-hidden="true">— Games</i></span>
                 <svg class="archive-tile__glyph" viewBox="0 0 132 30" aria-hidden="true" focusable="false">
                   <path class="glyph-draw" pathLength="1" d="M6 22 28 9 52 19 78 7 104 16 126 8"/>
                   <circle class="glyph-dot" cx="6" cy="22" r="1.8"/><circle class="glyph-dot" cx="28" cy="9" r="2.2"/><circle class="glyph-dot" cx="52" cy="19" r="1.8"/><circle class="glyph-dot" cx="78" cy="7" r="2.6"/><circle class="glyph-dot" cx="104" cy="16" r="1.8"/><circle class="glyph-dot" cx="126" cy="8" r="2.2"/>
@@ -626,15 +825,22 @@
             </button>
           </div>
 
-          <div class="tile-reveal" data-reveal="zoom" data-reveal-delay="90">
-            <button class="archive-tile archive-tile--fiction" type="button" data-tilt aria-expanded="false" aria-controls="shelf-note-fiction" aria-label="Fiction and books shelf: Read. Imagine." aria-describedby="shelf-note-fiction">
-              <span class="archive-tile__plate" aria-hidden="true">Pl. II</span>
-              <svg class="archive-tile__icon" aria-hidden="true"><use href="#icon-book"/></svg>
+          <div class="artifact artifact--fiction" data-reveal="zoom" data-reveal-delay="90">
+            <button class="archive-tile archive-tile--fiction" type="button" aria-expanded="false" aria-controls="shelf-note-fiction" aria-label="Fiction and books shelf: Read. Imagine." aria-describedby="shelf-note-fiction">
+              <span class="archive-tile__top"><span class="archive-tile__plate" aria-hidden="true">Pl. II</span><span class="archive-tile__cue" aria-hidden="true"><svg><use href="#icon-plus"/></svg></span></span>
+              <span class="archive-tile__art" aria-hidden="true">
+                <svg viewBox="0 0 220 150" focusable="false">
+                  <path d="M110 40c-18-12-36-14-66-14v78c30 0 48 2 66 14m0-78c18-12 36-14 66-14v78c-30 0-48 2-66 14m0-78v78" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+                  <path class="art-draw" pathLength="1" d="M58 46c14 0 25 2 36 6M58 60c14 0 25 2 36 6M58 74c14 0 25 2 36 6M126 52c11-4 22-6 36-6M126 66c11-4 22-6 36-6"/>
+                  <path d="M86 30 60 12M134 30l26-18" fill="none" stroke="currentColor" stroke-width=".9" opacity=".55"/>
+                  <circle class="art-dot" cx="52" cy="10" r="1.8"/><circle class="art-dot" cx="170" cy="12" r="2"/>
+                </svg>
+              </span>
+              <span class="archive-tile__icon-wrap"><svg class="archive-tile__icon" aria-hidden="true"><use href="#icon-book"/></svg></span>
               <span class="archive-tile__name">Fiction</span>
               <span class="archive-tile__motto">Read. Imagine.</span>
-              <span class="archive-tile__cue" aria-hidden="true"><svg><use href="#icon-plus"/></svg></span>
               <span class="archive-tile__note" id="shelf-note-fiction">
-                <span class="archive-tile__note-title">Shelf note</span>
+                <span class="archive-tile__note-title">Shelf note <i aria-hidden="true">— Fiction</i></span>
                 <svg class="archive-tile__glyph" viewBox="0 0 132 30" aria-hidden="true" focusable="false">
                   <path class="glyph-draw" pathLength="1" d="M8 24c16-8 28-6 40 0 12-6 24-8 40 0V8c-16-8-28-6-40 0-12-6-24-8-40 0v16Z"/>
                   <path class="glyph-draw glyph-draw--2" pathLength="1" d="M48 8v16M80 8c8-2 14-1 18 2M80 14c8-2 14-1 18 2M76 20c6-1 10-1 14 1M22 11c4-1 8-1 12 0M22 17c4-1 8-1 12 0"/>
@@ -644,15 +850,26 @@
             </button>
           </div>
 
-          <div class="tile-reveal" data-reveal="zoom" data-reveal-delay="140">
-            <button class="archive-tile archive-tile--music" type="button" data-tilt aria-expanded="false" aria-controls="shelf-note-music" aria-label="Music shelf: Listen. Feel." aria-describedby="shelf-note-music">
-              <span class="archive-tile__plate" aria-hidden="true">Pl. III</span>
-              <svg class="archive-tile__icon" aria-hidden="true"><use href="#icon-music"/></svg>
+          <div class="artifact artifact--music" data-reveal="zoom" data-reveal-delay="140">
+            <button class="archive-tile archive-tile--music" type="button" aria-expanded="false" aria-controls="shelf-note-music" aria-label="Music shelf: Listen. Feel." aria-describedby="shelf-note-music">
+              <span class="archive-tile__top"><span class="archive-tile__plate" aria-hidden="true">Pl. III</span><span class="archive-tile__cue" aria-hidden="true"><svg><use href="#icon-plus"/></svg></span></span>
+              <span class="archive-tile__art" aria-hidden="true">
+                <svg viewBox="0 0 220 150" focusable="false">
+                  <circle cx="104" cy="76" r="54" fill="none" stroke="currentColor" stroke-width="1.3"/>
+                  <circle cx="104" cy="76" r="42" fill="none" stroke="currentColor" stroke-width=".7" stroke-dasharray="2 5"/>
+                  <circle cx="104" cy="76" r="30" fill="none" stroke="currentColor" stroke-width=".8"/>
+                  <circle cx="104" cy="76" r="11" fill="none" stroke="currentColor" stroke-width="1.2"/>
+                  <circle cx="104" cy="76" r="2.4" fill="currentColor"/>
+                  <path class="art-draw" pathLength="1" d="M160 34v42l18-6V62M160 34l34-10v42l-16 6"/>
+                  <ellipse cx="156" cy="78" rx="6" ry="4" fill="none" stroke="currentColor" stroke-width="1.1"/>
+                  <ellipse cx="190" cy="68" rx="6" ry="4" fill="none" stroke="currentColor" stroke-width="1.1"/>
+                </svg>
+              </span>
+              <span class="archive-tile__icon-wrap"><svg class="archive-tile__icon" aria-hidden="true"><use href="#icon-music"/></svg></span>
               <span class="archive-tile__name">Music</span>
               <span class="archive-tile__motto">Listen. Feel.</span>
-              <span class="archive-tile__cue" aria-hidden="true"><svg><use href="#icon-plus"/></svg></span>
               <span class="archive-tile__note" id="shelf-note-music">
-                <span class="archive-tile__note-title">Shelf note</span>
+                <span class="archive-tile__note-title">Shelf note <i aria-hidden="true">— Music</i></span>
                 <svg class="archive-tile__glyph" viewBox="0 0 132 30" aria-hidden="true" focusable="false">
                   <path class="glyph-draw" pathLength="1" d="M58 24c-8 0-14-4-14-9s6-9 14-9M74 24c8 0 14-4 14-9s-6-9-14-9"/>
                   <path class="glyph-draw glyph-draw--2" pathLength="1" d="M48 27c-10-1-16-6-16-12s6-11 16-12M84 27c10-1 16-6 16-12s-6-11-16-12M66 15V5l11-3"/>
@@ -663,16 +880,22 @@
             </button>
           </div>
 
-          <div class="tile-reveal" data-reveal="zoom" data-reveal-delay="190">
-            <button class="archive-tile archive-tile--maths" type="button" data-tilt aria-expanded="false" aria-controls="shelf-note-maths" aria-label="Mathematics shelf: Learn. Solve." aria-describedby="shelf-note-maths">
-              <span class="archive-tile__plate" aria-hidden="true">Pl. IV</span>
-              <span class="archive-tile__sigma" aria-hidden="true">∑</span>
-              <svg class="archive-tile__icon" aria-hidden="true"><use href="#icon-calculator"/></svg>
+          <div class="artifact artifact--maths" data-reveal="zoom" data-reveal-delay="190">
+            <button class="archive-tile archive-tile--maths" type="button" aria-expanded="false" aria-controls="shelf-note-maths" aria-label="Mathematics shelf: Learn. Solve." aria-describedby="shelf-note-maths">
+              <span class="archive-tile__top"><span class="archive-tile__plate" aria-hidden="true">Pl. IV</span><span class="archive-tile__cue" aria-hidden="true"><svg><use href="#icon-plus"/></svg></span></span>
+              <span class="archive-tile__art" aria-hidden="true">
+                <svg viewBox="0 0 220 150" focusable="false">
+                  <path class="art-draw" pathLength="1" d="M110 18 176 62 150 128H70L44 62 110 18Z"/>
+                  <path class="art-draw art-draw--2" pathLength="1" d="M110 18v110M44 62l66 34 66-34M70 128l40-66 40 66"/>
+                  <circle cx="110" cy="18" r="3" fill="currentColor"/><circle cx="44" cy="62" r="3" fill="currentColor"/><circle cx="176" cy="62" r="3" fill="currentColor"/><circle cx="70" cy="128" r="3" fill="currentColor"/><circle cx="150" cy="128" r="3" fill="currentColor"/>
+                  <path d="M18 118h28M32 104v28" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/>
+                </svg>
+              </span>
+              <span class="archive-tile__icon-wrap"><span class="archive-tile__sigma" aria-hidden="true">∑</span><svg class="archive-tile__icon" aria-hidden="true"><use href="#icon-calculator"/></svg></span>
               <span class="archive-tile__name">Mathematics</span>
               <span class="archive-tile__motto">Learn. Solve.</span>
-              <span class="archive-tile__cue" aria-hidden="true"><svg><use href="#icon-plus"/></svg></span>
               <span class="archive-tile__note" id="shelf-note-maths">
-                <span class="archive-tile__note-title">Shelf note</span>
+                <span class="archive-tile__note-title">Shelf note <i aria-hidden="true">— Mathematics</i></span>
                 <svg class="archive-tile__glyph" viewBox="0 0 132 30" aria-hidden="true" focusable="false">
                   <path class="glyph-draw" pathLength="1" d="M16 24 50 5l34 19H16Z"/>
                   <circle class="glyph-draw glyph-draw--2" pathLength="1" cx="50" cy="16" r="7.5"/>
@@ -683,15 +906,23 @@
             </button>
           </div>
 
-          <div class="tile-reveal" data-reveal="zoom" data-reveal-delay="240">
-            <button class="archive-tile archive-tile--tech" type="button" data-tilt aria-expanded="false" aria-controls="shelf-note-tech" aria-label="Technology shelf: Explore. Build." aria-describedby="shelf-note-tech">
-              <span class="archive-tile__plate" aria-hidden="true">Pl. V</span>
-              <svg class="archive-tile__icon" aria-hidden="true"><use href="#icon-chip"/></svg>
+          <div class="artifact artifact--tech" data-reveal="zoom" data-reveal-delay="240">
+            <button class="archive-tile archive-tile--tech" type="button" aria-expanded="false" aria-controls="shelf-note-tech" aria-label="Technology shelf: Explore. Build." aria-describedby="shelf-note-tech">
+              <span class="archive-tile__top"><span class="archive-tile__plate" aria-hidden="true">Pl. V</span><span class="archive-tile__cue" aria-hidden="true"><svg><use href="#icon-plus"/></svg></span></span>
+              <span class="archive-tile__art" aria-hidden="true">
+                <svg viewBox="0 0 220 150" focusable="false">
+                  <rect x="76" y="34" width="68" height="68" rx="5" fill="none" stroke="currentColor" stroke-width="1.3"/>
+                  <rect x="94" y="52" width="32" height="32" rx="3" fill="none" stroke="currentColor" stroke-width="1"/>
+                  <path class="art-draw" pathLength="1" d="M92 34V18M110 34V18M128 34V18M92 116V132M110 116V132M128 116V132M76 50H58M76 68H58M76 86H58M144 50h18M144 68h18M144 86h18"/>
+                  <path class="art-pulse" d="M8 68h40l10-14 14 30 10-16h30l14-18 12 32 10-14h58" fill="none" stroke="currentColor" stroke-width="1" opacity=".6"/>
+                  <circle class="art-dot" cx="110" cy="68" r="3"/>
+                </svg>
+              </span>
+              <span class="archive-tile__icon-wrap"><svg class="archive-tile__icon" aria-hidden="true"><use href="#icon-chip"/></svg></span>
               <span class="archive-tile__name">Technology</span>
               <span class="archive-tile__motto">Explore. Build.</span>
-              <span class="archive-tile__cue" aria-hidden="true"><svg><use href="#icon-plus"/></svg></span>
               <span class="archive-tile__note" id="shelf-note-tech">
-                <span class="archive-tile__note-title">Shelf note</span>
+                <span class="archive-tile__note-title">Shelf note <i aria-hidden="true">— Technology</i></span>
                 <svg class="archive-tile__glyph" viewBox="0 0 132 30" aria-hidden="true" focusable="false">
                   <path class="glyph-draw" pathLength="1" d="M6 14h26V6h24v8h20V8h24v6h16v9h-16v6H76v-7H56v9H32v-7H6"/>
                   <circle class="glyph-dot" cx="32" cy="14" r="2"/><circle class="glyph-dot" cx="56" cy="14" r="2.4"/><circle class="glyph-dot" cx="76" cy="8" r="2"/><circle class="glyph-dot" cx="100" cy="8" r="2"/>
@@ -704,47 +935,40 @@
 
         <blockquote class="library-plaque" data-reveal data-reveal-delay="160">
           <span class="frame-corners" aria-hidden="true"></span>
-          <svg class="library-plaque__orn library-plaque__orn--left" viewBox="0 0 150 28" aria-hidden="true"><use href="#orn-branch"/></svg>
+          <svg class="library-plaque__star" aria-hidden="true"><use href="#icon-star4"/></svg>
           <p>Filed under: Games · Fiction · Music · Mathematics · Technology</p>
-          <svg class="library-plaque__orn library-plaque__orn--right" viewBox="0 0 150 28" aria-hidden="true"><use href="#orn-branch"/></svg>
+          <svg class="library-plaque__star" aria-hidden="true"><use href="#icon-star4"/></svg>
         </blockquote>
       </div>
     </section>
 
-    <div class="section-rule" data-reveal="fade" data-pause-offscreen aria-hidden="true">
-      <div class="container section-rule__inner">
-        <span class="section-rule__line"></span>
-        <svg class="section-rule__branch" viewBox="0 0 150 28"><use href="#orn-branch"/></svg>
-        <svg class="section-rule__star"><use href="#icon-star4"/></svg>
-        <svg class="section-rule__branch section-rule__branch--flip" viewBox="0 0 150 28"><use href="#orn-branch"/></svg>
-        <span class="section-rule__line"></span>
-      </div>
-    </div>
-
     <!-- ============================================================
          SECTION 05 — THE LOGBOOK
-         Template rows. Replace [Date], [Entry title] and the bracketed
-         paragraph with real entries. Duplicate a <details> block to add more.
+         Template entries. Replace [Date], [Entry title] and the
+         bracketed paragraph with real notes. Duplicate a <details> block.
          ============================================================ -->
-    <section class="section section--logbook" id="logbook" data-nav-section data-scene data-pause-offscreen aria-labelledby="logbook-title">
-      <span class="section-watermark section-watermark--right" aria-hidden="true">05</span>
+    <section class="section logbook" id="logbook" data-nav-section data-pause-offscreen aria-labelledby="logbook-title">
+      <span class="section-index section-index--left" aria-hidden="true">05</span>
       <div class="container">
         <header class="section-head" data-reveal>
-          <div>
-            <h2 class="section-title" id="logbook-title"><span class="section-title__mark" aria-hidden="true"></span><span class="section-title__text"><span class="section-title__line">05 / The Logbook</span></span></h2>
-            <p class="section-sub">Thoughts, updates and random notes.</p>
+          <p class="section-kicker"><span class="section-kicker__dot" aria-hidden="true"></span>05 / Transmissions</p>
+          <div class="section-head__split">
+            <h2 class="section-title" id="logbook-title">Notes from <em>the night desk</em>.</h2>
+            <div class="section-head__side">
+              <p class="section-sub">Thoughts, updates and random notes.</p>
+              <p class="section-note">No entries yet · template rows ready for the first one</p>
+            </div>
           </div>
-          <a class="section-action" href="#log-entries">View entries <svg aria-hidden="true"><use href="#icon-arrow-down"/></svg></a>
         </header>
 
         <div class="logbook-grid">
           <div class="logbook__list-col" data-reveal="left">
-            <p class="logbook__hint">No entries yet · template rows ready for the first one</p>
-
             <div class="log-entries" id="log-entries" data-reveal="timeline">
               <span class="log-entries__rail" aria-hidden="true"><span class="log-entries__rail-fill"></span></span>
+
               <details class="log-entry" id="entry-01">
                 <summary>
+                  <span class="log-entry__index" aria-hidden="true">01</span>
                   <time>[Date]</time>
                   <span class="log-entry__rule" aria-hidden="true"></span>
                   <span class="log-entry__title">[Entry title]</span>
@@ -758,6 +982,7 @@
 
               <details class="log-entry" id="entry-02">
                 <summary>
+                  <span class="log-entry__index" aria-hidden="true">02</span>
                   <time>[Date]</time>
                   <span class="log-entry__rule" aria-hidden="true"></span>
                   <span class="log-entry__title">[Next entry title]</span>
@@ -774,13 +999,13 @@
           <figure class="logbook__media" data-reveal="right" data-reveal-delay="140">
             <span class="frame-corners" aria-hidden="true"></span>
             <svg class="logbook__constellation" viewBox="0 0 120 80" aria-hidden="true" focusable="false">
-              <path d="M6 64 26 46 44 54 62 26 84 34 108 10" fill="none" stroke="currentColor" stroke-width=".8" stroke-dasharray="1 4" stroke-linecap="round"/>
+              <path d="M6 64 26 46 44 54 62 26 84 34 108 10" fill="none" stroke="currentColor" stroke-width=".8" stroke-linecap="round"/>
               <circle cx="6" cy="64" r="1.6"/><circle cx="26" cy="46" r="2.2"/><circle cx="44" cy="54" r="1.4"/><circle cx="62" cy="26" r="2.8"/><circle cx="84" cy="34" r="1.8"/><circle cx="108" cy="10" r="2.4"/>
             </svg>
             <div class="logbook__frame">
               <img src="assets/img/logbook-desk-1000.webp"
                    srcset="assets/img/logbook-desk-640.webp 640w, assets/img/logbook-desk-1000.webp 1000w"
-                   sizes="(max-width: 900px) calc(100vw - 2.5rem), 600px"
+                   sizes="(max-width: 900px) calc(100vw - 2.5rem), 560px"
                    width="1000" height="667" loading="lazy" decoding="async"
                    alt="A rain-streaked window at night behind a desk with glowing monitors, a lamp and a cat silhouette.">
               <span class="logbook__rain" aria-hidden="true"></span>
@@ -788,7 +1013,7 @@
             </div>
             <figcaption class="logbook__caption">
               <span>Night desk</span>
-              <span>Illustration</span>
+              <span data-log-plate>Plate I · Illustration</span>
             </figcaption>
           </figure>
         </div>
@@ -798,29 +1023,32 @@
   </main>
 
   <!-- ============================================================
-       SECTION 06 — FOOTER
-       EDIT: social destinations are placeholders until real profile
-       URLs exist. See the comment inside the socials block.
+       SECTION 06 — THE ENDING / FOOTER
+       EDIT: social destinations and the status card are placeholders
+       until real values exist. See the comment inside the socials block.
        ============================================================ -->
-  <footer class="site-footer" id="footer" data-pause-offscreen aria-labelledby="footer-title">
-    <div class="section-rule section-rule--footer" data-reveal="fade" data-pause-offscreen aria-hidden="true">
-      <div class="container section-rule__inner">
-        <span class="section-rule__line"></span>
-        <svg class="section-rule__branch" viewBox="0 0 150 28"><use href="#orn-branch"/></svg>
-        <svg class="section-rule__star"><use href="#icon-star4"/></svg>
-        <svg class="section-rule__branch section-rule__branch--flip" viewBox="0 0 150 28"><use href="#orn-branch"/></svg>
-        <span class="section-rule__line"></span>
-      </div>
+  <footer class="site-footer" id="footer" data-reveal="fade" data-pause-offscreen aria-labelledby="footer-title">
+    <div class="ending" aria-hidden="true">
+      <span class="ending__moon"></span>
+      <span class="ending__ring ending__ring--a"></span>
+      <span class="ending__ring ending__ring--b"></span>
+      <span class="ending__ring ending__ring--c"></span>
+      <svg class="ending__constellation" viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice" focusable="false">
+        <path pathLength="1" d="M30 220 120 150 210 186 300 96 388 132 500 48 570 92M210 186 272 236 388 132M120 150 156 84 300 96"/>
+        <circle cx="30" cy="220" r="2.4"/><circle cx="120" cy="150" r="3.4"/><circle cx="210" cy="186" r="2.8"/><circle cx="300" cy="96" r="4"/><circle cx="388" cy="132" r="2.8"/><circle cx="500" cy="48" r="3.6"/><circle cx="570" cy="92" r="2.4"/><circle cx="156" cy="84" r="2.2"/><circle cx="272" cy="236" r="2.2"/>
+      </svg>
+      <span class="ending__stars"></span>
+      <span class="ending__horizon"></span>
     </div>
 
     <div class="container footer__main">
       <figure class="footer__art" data-reveal="left" data-armillary>
         <button class="footer__art-btn" type="button" aria-label="Align the armillary sphere" data-armillary-button>
-          <span class="footer__orbit footer__orbit--a" aria-hidden="true"></span>
-          <span class="footer__orbit footer__orbit--b" aria-hidden="true"></span>
-          <span class="footer__glint footer__glint--a" aria-hidden="true"></span>
-          <span class="footer__glint footer__glint--b" aria-hidden="true"></span>
-          <span class="footer__glint footer__glint--c" aria-hidden="true"></span>
+          <span class="footer__orbit footer__orbit--a"></span>
+          <span class="footer__orbit footer__orbit--b"></span>
+          <span class="footer__glint footer__glint--a"></span>
+          <span class="footer__glint footer__glint--b"></span>
+          <span class="footer__glint footer__glint--c"></span>
           <img src="assets/img/footer-armillary-880.webp"
                srcset="assets/img/footer-armillary-520.webp 520w, assets/img/footer-armillary-880.webp 880w"
                sizes="(max-width: 900px) 280px, 410px"
@@ -828,12 +1056,12 @@
                alt="Engraving of an antique armillary sphere surrounded by night-blooming flowers and constellation lines.">
           <span class="media-curtain" aria-hidden="true"></span>
         </button>
-        <span class="footer__art-hint" aria-hidden="true">Armillary plate · tap to align</span>
-        <p class="sr-only" role="status" aria-live="polite" id="footer-status"></p>
+        <figcaption class="footer__art-hint">Armillary plate · tap to align</figcaption>
       </figure>
 
       <div class="footer__content">
-        <h2 class="footer__title" id="footer-title" data-reveal>Thanks for visiting.</h2>
+        <p class="footer__kicker" data-reveal><span class="section-kicker__dot" aria-hidden="true"></span>06 / End of transmission</p>
+        <h2 class="footer__title" id="footer-title" data-reveal>Thanks for <em>visiting.</em></h2>
         <p class="footer__quote" data-reveal data-reveal-delay="80">Welcome to my little corner of the internet.</p>
 
         <div class="footer__lower" data-reveal data-reveal-delay="140">
@@ -860,10 +1088,15 @@
 
         <div class="footer__closing-row" data-reveal data-reveal-delay="220">
           <p class="footer__closing">Things I build, things I enjoy, and everything in between.</p>
-          <a class="back-to-top" href="#top" data-back-to-top data-magnetic aria-label="Back to top">
-            <span class="back-to-top__icon" aria-hidden="true"><svg><use href="#icon-arrow-up"/></svg></span>
-            <span>Back to top</span>
-          </a>
+          <div class="footer__closing-tools">
+            <button class="ending__secret" type="button" data-dream-open aria-label="Open the hidden dream room" title="A hidden door">
+              <svg aria-hidden="true"><use href="#icon-star4"/></svg>
+            </button>
+            <a class="back-to-top" href="#top" data-back-to-top data-magnetic aria-label="Back to top">
+              <span class="back-to-top__icon" aria-hidden="true"><svg><use href="#icon-arrow-up"/></svg></span>
+              <span>Back to top</span>
+            </a>
+          </div>
         </div>
       </div>
     </div>
@@ -873,6 +1106,7 @@
       <span class="footer__bar-star" aria-hidden="true"><svg><use href="#icon-star4"/></svg></span>
       <span>A personal corner of the internet</span>
     </div>
+    <p class="sr-only" role="status" aria-live="polite" id="footer-status"></p>
   </footer>
 
   <a class="progress-orb" href="#top" data-progress-orb aria-label="Back to top">
@@ -886,7 +1120,67 @@
   <div class="cursor" aria-hidden="true">
     <span class="cursor__ring"></span>
     <span class="cursor__dot"></span>
+    <span class="cursor__label" data-cursor-label></span>
   </div>
+
+  <!-- ============================================================
+       COMMAND PALETTE (Ctrl+K / Cmd+K or the header button)
+       ============================================================ -->
+  <dialog class="palette" id="command-palette" aria-labelledby="palette-title">
+    <div class="palette__shell">
+      <div class="palette__head">
+        <svg class="palette__icon" aria-hidden="true"><use href="#icon-command"/></svg>
+        <label class="sr-only" for="palette-input" id="palette-title">Command palette</label>
+        <input class="palette__input" id="palette-input" type="search" aria-label="Search commands" aria-controls="palette-list" placeholder="Jump to a section, open a dossier, change motion…" autocomplete="off" spellcheck="false">
+        <button class="palette__close" type="button" data-palette-close aria-label="Close command palette">
+          <svg aria-hidden="true"><use href="#icon-close"/></svg>
+        </button>
+      </div>
+      <ul class="palette__list" id="palette-list"></ul>
+      <p class="palette__empty" id="palette-empty" hidden>No command matches that.</p>
+      <p class="palette__foot" aria-hidden="true">
+        <span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span>
+        <span><kbd>Enter</kbd> Run</span>
+        <span><kbd>Esc</kbd> Close</span>
+      </p>
+      <p class="sr-only" role="status" aria-live="polite" id="palette-status"></p>
+    </div>
+  </dialog>
+
+  <!-- ============================================================
+       HIDDEN DREAM ROOM (secret): open from the palette, the footer
+       star, or by typing "dream".
+       ============================================================ -->
+  <dialog class="dream-room" id="dream-room" aria-labelledby="dream-room-title">
+    <div class="dream-room__shell">
+      <button class="dream-room__close" type="button" data-dream-close aria-label="Close the dream room">
+        <svg aria-hidden="true"><use href="#icon-close"/></svg>
+      </button>
+      <p class="dream-room__kicker"><span class="section-kicker__dot" aria-hidden="true"></span>Hidden archive / 00</p>
+      <h2 class="dream-room__title" id="dream-room-title">The <em>dream room</em></h2>
+      <p class="dream-room__lede">A quiet corner behind the archive. Tap the stars to draw a constellation.</p>
+      <div class="dream-room__sky" data-dream-sky>
+        <svg class="dream-room__lines" viewBox="0 0 600 320" aria-hidden="true" focusable="false">
+          <g data-dream-lines></g>
+        </svg>
+        <button class="dream-star dream-star--1" type="button" data-dream-star="0" aria-label="Star 1" aria-pressed="false"></button>
+        <button class="dream-star dream-star--2" type="button" data-dream-star="1" aria-label="Star 2" aria-pressed="false"></button>
+        <button class="dream-star dream-star--3" type="button" data-dream-star="2" aria-label="Star 3" aria-pressed="false"></button>
+        <button class="dream-star dream-star--4" type="button" data-dream-star="3" aria-label="Star 4" aria-pressed="false"></button>
+        <button class="dream-star dream-star--5" type="button" data-dream-star="4" aria-label="Star 5" aria-pressed="false"></button>
+        <button class="dream-star dream-star--6" type="button" data-dream-star="5" aria-label="Star 6" aria-pressed="false"></button>
+        <button class="dream-star dream-star--7" type="button" data-dream-star="6" aria-label="Star 7" aria-pressed="false"></button>
+      </div>
+      <div class="dream-room__bar">
+        <p class="dream-room__status" id="dream-status" role="status" aria-live="polite">0 / 7 stars lit</p>
+        <button class="button button--small button--ghost" type="button" data-dream-reset>
+          <svg aria-hidden="true"><use href="#icon-reset"/></svg>
+          <span>Reset sky</span>
+        </button>
+      </div>
+      <p class="dream-room__complete" data-dream-complete hidden>Constellation complete. You found the hidden room.</p>
+    </div>
+  </dialog>
 
   <script src="assets/js/projects.js" defer></script>
   <script src="assets/js/main.js" defer></script>
