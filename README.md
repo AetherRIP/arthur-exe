@@ -111,7 +111,7 @@ Balanced deliberately keeps full-scene motion light: the heavy star-field drift,
 
 ## Deployment
 
-GitHub Pages is configured from the `main` branch, repository root, and currently serves <https://aetherrip.github.io/arthur-exe/>. The restoration and animation overhaul live on the dedicated `feat/original-restoration` branch for inspection and approval. That branch also contains the root `CNAME` file for the planned custom domain <https://arthurrip.is-a.dev> and updates the social-preview metadata to that domain. The custom domain is not active until the `is-a.dev` registration is accepted, the restoration commit is published, the GitHub Pages custom domain is saved, and HTTPS is enforced. Nothing on `main` has been changed, pushed or deployed yet.
+Hosted with GitHub Pages from the `main` branch, repository root, at <https://aetherrip.github.io/arthur-exe/>. No workflow or build step is needed. The restoration and animation overhaul live on the dedicated `feat/original-restoration` branch for inspection and approval. Nothing has been merged, pushed or deployed.
 
 ## Credits and licences
 
