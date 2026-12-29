@@ -2,11 +2,11 @@
 
 > A personal archive — things I build, things I enjoy, and everything in between.
 
-ARTHUR.EXE is a single-page personal website with a **Digital Dreamscape** visual identity: midnight violet, electric lavender, warm ivory, editorial serif display type and celestial environments. It is written in plain HTML, CSS, SVG and vanilla JavaScript. There is no build step and no external dependency. Every font, illustration and script is served from this repository.
+ARTHUR.EXE is a single-page personal website with a **Digital Dreamscape** visual identity: a gothic mansion under a moonlit sky, midnight violet, electric lavender, warm ivory, editorial serif display type and celestial environments. It is written in plain HTML, CSS, SVG and vanilla JavaScript. There is no build step and no external dependency. Every font, illustration and script is served from this repository.
 
 ## Sections
 
-- **01 / Hero — Enter the digital world** — large editorial ARTHUR.EXE wordmark, a generated cinematic backdrop, layered stars (inline SVG, no canvas), an interactive constellation, a moon that releases a meteor shower, an archive index and a short entrance that can be skipped.
+- **01 / Hero — Enter the digital world** — large editorial ARTHUR.EXE wordmark, the original gothic mansion under a moonlit sky, layered stars (inline SVG, no canvas), drifting fog, glowing mansion windows, a breathing moon with orbit rings, an interactive constellation, a momentum meteor shower button, an archive index and a short entrance that can be skipped.
 - **02 / The Current State** — a personal dashboard (Building, Learning, Playing, Reading) with honest defaults about Arthur's projects and interests. Each row stays editable; private drafts are stored only in your browser under `arthur-now-drafts`.
 - **03 / Project Universe** — AETHER (celestial orbit), AETRIX (computational scan and data links) and HORIZON (atmospheric skyline). Each environment wakes on hover, focus or tap; the button opens a dossier dialog with the supplied project copy.
 - **04 / The Library** — an interactive archive of five shelves (Games, Fiction, Music, Mathematics, Technology), each with its own drawn illustration and an expandable note that describes the kind of thing on that shelf. No favourite titles or authors are invented.
@@ -20,8 +20,8 @@ The header **Motion** control (or the command palette) selects one of three prof
 | Profile | What it does |
 | --- | --- |
 | **ECO** | Static backgrounds, no ambient loops, no custom cursor, only short interaction transitions. |
-| **BALANCED** (default) | Moderate atmosphere: subtle star twinkle, soft hero light and selective project, library and logbook effects on interaction. |
-| **CINEMATIC** | Full atmosphere: extra star twinkle, aurora, fog and light beams, richer hover lighting and depth. |
+| **BALANCED** (default) | Moderate atmosphere: varied star twinkle, soft moon and fog motion, flickering mansion windows, antenna-like project motion only while visible, gentle shelf motion, scroll-linked timeline glow and slow armillary orbits. |
+| **CINEMATIC** | Full atmosphere: slow star-field drift, constellation light flow, more star twinkle, aurora, fog and light beams, moving blueprint grids, data links, extra city lights and birds. |
 
 `prefers-reduced-motion` always wins over the saved profile: ambient and keyframe animation stop, transitions collapse, the custom cursor is disabled and all content is shown immediately.
 
@@ -93,26 +93,25 @@ Then open <http://127.0.0.1:4173/>.
 
 ## Performance notes and benchmarks
 
-Benchmarks were measured in headless Chromium through Playwright on the project machine (Intel Core i5-9300HF, 8 GB RAM, 1920×1080 desktop flow plus 320/390/768/1920 viewports). The NVIDIA GPU could not create a GL context during measurement (`X_GLXCreateNewContext` error), so Chromium rendered through **SwiftShader (software)** — **all numbers below are simulated/software-rendered, not physical-hardware results for the target laptop**. Measure again in a normal browser on the actual laptop before drawing hardware conclusions. The scripts live outside the repository (not shipped) and use the same checks for the old backup and the new version.
+Benchmarks use headless Chromium through Playwright at 1920×1080 plus 320/390/768 viewports. The GPU could not create a GL context during the final measurement (`X_GLXCreateNewContext`), so Chromium fell back to **SwiftShader (software rendering)**. These numbers are software-rendered, not physical-hardware results for the target laptop. Measure again in a normal browser on the actual laptop before drawing hardware conclusions. Scripts live outside the repository (not shipped).
 
-| Measurement (software-rendered, 8 s hero window) | Old observatory | New BALANCED | New ECO | New CINEMATIC | New reduced-motion |
-| --- | --- | --- | --- | --- | --- |
-| Hero FPS / p95 frame | 11.1 / 149.9 ms | 21.7 / 66.7 ms | 60.1 / 16.7 ms | 14.4 / 100 ms | 60.2 / 16.7 ms |
-| Hero CPU (1 core) / renderer PSS | 114.3% / 250.8 MB | 108.0% / 196.3 MB | 2.4% / 167.4 MB | 106.9% / 211.0 MB | 2.7% / 163.4 MB |
-| Projects FPS / CPU / PSS | 60.2 / 15.7% / 288.6 MB | 60.2 / 4.1% / 217.0 MB | 60.2 / 2.2% / 205.3 MB | 60.2 / 2.6% / 214.2 MB | 60.2 / 2.2% / 177.7 MB |
-| Logbook FPS / CPU / PSS* | 60.2 / 16.1% / 280.6 MB | 60.0 / 46.2% / 155.5 MB | 60.2 / 3.0% / 147.6 MB | 60.2 / 43.1% / 155.6 MB | 60.3 / 2.7% / 136.7 MB |
-| rAF calls per second, idle hero | 15.7 | 0 | 0 | 0 | 0 |
-| Running animations, idle hero | 2 | 6 | 0 | 21 | 0 |
-| JS heap, hero / DOM nodes | 2.54 MB / 2301 | 1.97 MB / 2714 | 1.96 MB / 2714 | 1.96 MB / 2714 | 1.96 MB / 2714 |
-| Initial image bytes / total resources | 89,229 B / 441,995 B (13 req) | 28,683 B / 373,928 B (10 req) | same | same | same |
-| Page load event / FCP / CLS | 189.9 ms / 224 ms / 0 | 127.7 ms / 248 ms / 0 | 121.0 ms / — / 0 | 160.9 ms / 276 ms / 0 | 127.2 ms / — / 0 |
-| Viewport FPS 320 / 390 / 768 / 1920 | 59.5 / 60.1 / 30.3 / 10.9 | 60.2 / 60.3 / 59.6 / 22.8 | 60.5 / 60.6 / 60.4 / 60.4 | 60.0 / 60.2 / 38.6 / 14.4 | 60.6 / 60.6 / 60.5 / 60.5 |
+| Measurement (software-rendered, final build) | ECO | BALANCED (default) | CINEMATIC | Reduced motion |
+| --- | --- | --- | --- | --- |
+| Hero FPS / p95 frame | 60.2 / 16.7 ms | 9–11 / 150 ms | 7.8 / 216.6 ms | 60.2 / 16.7 ms |
+| Hero CPU (1 core) / renderer PSS | 3.6% / 188.9 MB | 107–118% / 229 MB | 115.7% / 255.1 MB | 2.7% / ~165 MB |
+| Projects FPS / CPU | 60.2 / 3.6% | 55.7 / 122.4% | 48.9 / 122.9% | 60.2 / ~3% |
+| Logbook FPS / CPU | 60.2 / 3.5% | 60.2 / 123.3% | 59.6 / 93.1% | 60.2 / ~3% |
+| Running animations, idle hero | 0 | 9 | 32 | 0 |
+| rAF calls per second, idle hero/projects | 0 | 0 | 0 | 0 |
+| Viewport FPS 320 / 390 / 768 / 1920 | 60.5 / 60.5 / 60.6 / 60.5 | 60 / 59 / 29.5 / 11.3 | 59.8 / 52.4 / 22.5 / 8.5 | 60.5 across |
+| Overflow at any viewport | none | none | none | none |
+| JS / console errors | 0 | 0 | 0 | 0 |
 
-\* Logbook CPU for BALANCED and CINEMATIC includes the section's reveal/scroll transition that was still settling during the window; once settled the page reports no running animations or rAF work. In the same window, layout count was 0 in every run, and trace paint counts over 4 s were 0 (old) vs 4 (BALANCED) / 8 (CINEMATIC). The new page's `load` wall time in BALANCED/CINEMATIC (about 2.17 s in the harness) includes waiting for the skippable hero entrance to finish; ECO and reduced-motion skip it and settle in about 0.17 s. No console or page errors were recorded in any benchmark run.
+Balanced deliberately keeps full-scene motion light: the heavy star-field drift, constellation light flow, extra twinkles, moving blueprint grid, data links, birds and horizon light pulse are reserved for Cinematic. Project ambient loops run only while the projects section is on screen and stop while a card is hovered, focused or active so the full interactive effect takes over. The hero ambient loops pause when it leaves the viewport or the tab is hidden. ECO has no keyframe animations. Reduced motion disables all keyframes and immediately reveals content.
 
 ## Deployment
 
-Hosted with GitHub Pages from the `main` branch, repository root, at <https://aetherrip.github.io/arthur-exe/>. No workflow or build step is needed. The Digital Dreamscape redesign lives on the `feat/digital-dreamscape` branch until approved and merged.
+Hosted with GitHub Pages from the `main` branch, repository root, at <https://aetherrip.github.io/arthur-exe/>. No workflow or build step is needed. The restoration and animation overhaul live on the dedicated `feat/original-restoration` branch for inspection and approval. Nothing has been merged, pushed or deployed.
 
 ## Credits and licences
 

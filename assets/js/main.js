@@ -1029,12 +1029,26 @@
       var hasValue = typeof draft.value === 'string' && draft.value.trim() !== '';
       var hasNote = typeof draft.note === 'string' && draft.note.trim() !== '';
       if (valueEl) {
-        valueEl.textContent = hasValue ? draft.value : def.value;
+        var nextValue = hasValue ? draft.value : def.value;
+        var valueChanged = valueEl.textContent !== nextValue;
+        valueEl.textContent = nextValue;
         valueEl.classList.toggle('currently-row__placeholder', !(hasValue || def.value));
+        if (valueChanged && motionActive()) {
+          valueEl.classList.remove('is-swapping');
+          void valueEl.offsetWidth;
+          valueEl.classList.add('is-swapping');
+        }
       }
       if (noteEl) {
-        noteEl.textContent = hasNote ? draft.note : def.note;
+        var nextNote = hasNote ? draft.note : def.note;
+        var noteChanged = noteEl.textContent !== nextNote;
+        noteEl.textContent = nextNote;
         noteEl.classList.toggle('currently-row__placeholder', !(hasNote || def.note));
+        if (noteChanged && motionActive()) {
+          noteEl.classList.remove('is-swapping');
+          void noteEl.offsetWidth;
+          noteEl.classList.add('is-swapping');
+        }
       }
     });
   }
