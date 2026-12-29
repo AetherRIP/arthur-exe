@@ -1030,11 +1030,11 @@
       var hasNote = typeof draft.note === 'string' && draft.note.trim() !== '';
       if (valueEl) {
         valueEl.textContent = hasValue ? draft.value : def.value;
-        valueEl.classList.toggle('currently-row__placeholder', !hasValue);
+        valueEl.classList.toggle('currently-row__placeholder', !(hasValue || def.value));
       }
       if (noteEl) {
         noteEl.textContent = hasNote ? draft.note : def.note;
-        noteEl.classList.toggle('currently-row__placeholder', !hasNote);
+        noteEl.classList.toggle('currently-row__placeholder', !(hasNote || def.note));
       }
     });
   }
@@ -1230,7 +1230,7 @@
   function flashLogPlate(entry) {
     if (!logPlate) return;
     var idx = logEntries.indexOf(entry);
-    logPlate.textContent = idx >= 0 ? 'Plate ' + (LOG_ROMAN[idx] || String(idx + 1)) + ' · Placeholder ' + String(idx + 1).padStart(2, '0') : LOG_PLATE_DEFAULT;
+    logPlate.textContent = idx >= 0 ? 'Plate ' + (LOG_ROMAN[idx] || String(idx + 1)) + ' · Entry ' + String(idx + 1).padStart(2, '0') : LOG_PLATE_DEFAULT;
   }
 
   function shiftLogMedia(entry) {
@@ -1458,12 +1458,20 @@
     }
     if (externalSlot) {
       externalSlot.textContent = '';
-      if (isSafeUrl(project.url)) {
+      var projectLinks = [];
+      if (Array.isArray(project.links)) {
+        project.links.forEach(function (item) {
+          if (Array.isArray(item) && isSafeUrl(item[1])) projectLinks.push({ label: String(item[0] || 'Visit project'), url: item[1] });
+        });
+      } else if (isSafeUrl(project.url)) {
+        projectLinks.push({ label: 'Visit project', url: project.url });
+      }
+      projectLinks.forEach(function (item) {
         var link = makeEl('a', 'button button--small button--ghost dossier__external');
-        link.href = project.url;
+        link.href = item.url;
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
-        link.appendChild(makeEl('span', '', 'Visit project'));
+        link.appendChild(makeEl('span', '', item.label));
         var svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
         svg.setAttribute('aria-hidden', 'true');
         var use = doc.createElementNS('http://www.w3.org/2000/svg', 'use');
@@ -1471,7 +1479,7 @@
         svg.appendChild(use);
         link.appendChild(svg);
         externalSlot.appendChild(link);
-      }
+      });
     }
     var nextKey = nextProjectKey(key);
     var nextProject = DOSSIER[nextKey];

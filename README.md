@@ -7,11 +7,11 @@ ARTHUR.EXE is a single-page personal website with a **Digital Dreamscape** visua
 ## Sections
 
 - **01 / Hero — Enter the digital world** — large editorial ARTHUR.EXE wordmark, a generated cinematic backdrop, layered stars (inline SVG, no canvas), an interactive constellation, a moon that releases a meteor shower, an archive index and a short entrance that can be skipped.
-- **02 / The Current State** — an editable personal dashboard (Building, Learning, Playing, Reading). Notes are stored locally in your browser and are placeholders until you write real ones.
+- **02 / The Current State** — a personal dashboard (Building, Learning, Playing, Reading) with honest defaults about Arthur's projects and interests. Each row stays editable; private drafts are stored only in your browser under `arthur-now-drafts`.
 - **03 / Project Universe** — AETHER (celestial orbit), AETRIX (computational scan and data links) and HORIZON (atmospheric skyline). Each environment wakes on hover, focus or tap; the button opens a dossier dialog with the supplied project copy.
-- **04 / The Library** — an interactive archive of five shelves (Games, Fiction, Music, Mathematics, Technology), each with its own drawn illustration and expandable note. Shelf notes are placeholders.
-- **05 / The Logbook** — a scroll-drawn timeline, accordion entries, a constellation that lights while an entry is open, and clearly labelled placeholder plates.
-- **06 / Ending** — an armillary plate, a footer constellation, a hidden dream-room door, social slots left pending and a back-to-top control.
+- **04 / The Library** — an interactive archive of five shelves (Games, Fiction, Music, Mathematics, Technology), each with its own drawn illustration and an expandable note that describes the kind of thing on that shelf. No favourite titles or authors are invented.
+- **05 / The Logbook** — a scroll-drawn timeline with six dated milestones from the site's Git history and the public AetherRIP repositories, accordion entries and a constellation that lights while an entry is open.
+- **06 / Ending** — an armillary plate, a footer constellation, a hidden dream-room door, six social links under **Find me elsewhere** and a back-to-top control.
 
 ## Motion profiles
 
@@ -24,6 +24,19 @@ The header **Motion** control (or the command palette) selects one of three prof
 | **CINEMATIC** | Full atmosphere: extra star twinkle, aurora, fog and light beams, richer hover lighting and depth. |
 
 `prefers-reduced-motion` always wins over the saved profile: ambient and keyframe animation stop, transitions collapse, the custom cursor is disabled and all content is shown immediately.
+
+## Social links
+
+The footer **Find me elsewhere** panel links to six accounts. Each link opens in a new tab with `rel="noopener noreferrer"`, has a descriptive accessible label and shows a matching inline SVG icon.
+
+| Platform | Destination |
+| --- | --- |
+| YouTube | <https://www.youtube.com/@shino_asada> |
+| Instagram | <https://www.instagram.com/r.p_aether/> |
+| TikTok | <https://www.tiktok.com/@shino_asada002> |
+| Spotify | <https://spotify.link/UphHBLeuf9b> (short link kept as supplied) |
+| X | <https://x.com/Aether_RIP_002> |
+| GitHub | <https://github.com/AetherRIP> |
 
 ## Interactions and shortcuts
 
@@ -73,8 +86,8 @@ Then open <http://127.0.0.1:4173/>.
 
 ## Editing content
 
-- `index.html` — section copy and placeholder rows. Placeholders are marked with brackets (`[Add …]`) or the word `Placeholder`; comments mark the spots to edit.
-- `assets/js/projects.js` — project dossiers (description, facts, image, optional `url`). A "Visit project" button appears only when `url` starts with `https://`.
+- `index.html` — section copy, the four Currently defaults, five shelf notes, six logbook entries and the footer social links. Comments mark the spots to edit. Logbook dates use `<time datetime="YYYY-MM-DD">`.
+- `assets/js/projects.js` — project dossiers (kicker, lede, text, facts, tags, image and alt text, optional `url` and `links`). Any `https://` link in `links` (or `url` as a fallback) renders a safe external button. AETHER and HORIZON currently have no public links, so they show no button.
 - `assets/css/styles.css` — design tokens at the top (`:root`); the motion system and mode gating follow the layout rules.
 - `assets/js/main.js` — behaviour. Nothing depends on a framework.
 
@@ -106,6 +119,14 @@ Hosted with GitHub Pages from the `main` branch, repository root, at <https://ae
 - **Typefaces:** Libre Baskerville, DM Sans and IBM Plex Mono, self-hosted from `assets/fonts/` and distributed under the [SIL Open Font License 1.1](https://openfontlicense.org/).
 - **Illustrations, icons and code:** part of this project and stored locally in `assets/img/`, `assets/css/` and `assets/js/`. The site makes no third-party requests and uses no trackers.
 
-## Status
+## Content notes and status
 
-Placeholders marked with brackets or `Placeholder` are waiting for the owner's real information. They are shown as editable placeholders, not as completed facts.
+The site no longer uses bracketed content placeholders.
+
+- **AETHER** has no public repository or build yet, so its card and dossier use only the confirmed personal-project description. Add verified details and links in `assets/js/projects.js` when they are public.
+- **AETRIX** copy, facts and links come from `github.com/AetherRIP/Aetrix_V5.5` and the public app at <https://aetrix.pages.dev/> (checked 29 December 2026). The site states clearly that it is pre-release, live AI marking is unverified and no marking-accuracy figure is claimed.
+- **HORIZON** has no public repository or server address to publish. Its copy stays with the confirmed community direction and does not claim the server is open.
+- **Currently** defaults are editable; use Edit on any row to keep a private draft in that browser. The Playing and Reading rows state interests only, not a specific current game or book.
+- **Logbook** entries use verified dates from this site's Git history and public repository metadata (12 Oct 2026, 3 Nov 2026, 9 Dec 2026, 28 Dec 2026 and 29 Dec 2026). There is no verified public date for HORIZON, so it has no timeline entry yet.
+- **Spotify** keeps the supplied short URL. On 29 December 2026 it resolved to an `open.spotify.com` profile link; all six social URLs returned HTTP 200 during the check. If you later want the long destination instead of the short link, replace it in the footer.
+
