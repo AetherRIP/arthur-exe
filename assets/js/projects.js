@@ -8,25 +8,27 @@
    address; the dossier renders a button for every safe link. If `links` is
    omitted, a single "Visit project" button is built from `url` when it is set.
 
-   Factual notes (checked 29 December 2026):
+   Factual notes (checked 31 December 2026):
    - AETHER has no public repository or build yet, so only the confirmed
      personal-project description is used.
    - AETRIX copy comes from github.com/AetherRIP/Aetrix_V5.5 and the public
      application at https://aetrix.pages.dev/. Live AI marking is unverified.
    - HORIZON has no public repository or server address to publish; only the
-     confirmed community direction is used.
+     confirmed community direction is used. Never add server addresses,
+     credentials or private infrastructure here.
    ========================================================================== */
 window.ARTHUR_PROJECTS = {
   aether: {
     title: "AETHER",
     kicker: "Project I · Technology & engineering",
-    lede: "A personal technology and engineering project.",
-    text: "AETHER is where I keep my technology experiments and engineering work. It is a personal project for trying ideas out, building things properly and keeping track of what I learn along the way. There is no public build or repository yet, so the details are still being written.",
+    lede: "A personal technology and engineering project — part workshop, part notebook.",
+    text: "AETHER is my personal technology and engineering project. It is where I try ideas out properly: designing systems, writing code, testing what happens and keeping a record of what I learn. The emphasis is on understanding how the parts fit together rather than adding features for the sake of it. It is still developing, and there is no public build or repository yet — the details here will grow with the work.",
     facts: [
       ["Focus", "Technology & engineering"],
-      ["Status", "Personal project · details not published yet"]
+      ["Status", "Personal project · no public build yet"],
+      ["Approach", "Learning by building"]
     ],
-    tags: ["Technology", "Engineering", "Experiments", "Personal development"],
+    tags: ["Technology", "Engineering", "Systems", "Experiments"],
     image: "assets/img/project-aether-800.webp",
     alt: "A luminous lavender spiral galaxy turning in deep space.",
     url: ""
@@ -35,12 +37,12 @@ window.ARTHUR_PROJECTS = {
   aetrix: {
     title: "AETRIX",
     kicker: "Project II · AI & education",
-    lede: "A pre-release, AI-assisted mathematics marking platform.",
-    text: "AETRIX is a pre-release mathematics marking platform for exam papers and mark schemes. A scheme becomes an approved, locked question blueprint, then each script is handled as a tracked job: marks are tied to a criterion, mathematics is checked symbolically where a question allows it, and anything uncertain goes to a person instead of becoming a silent zero. Teacher overrides keep the original mark, the reason and the reviewer in the audit trail. The public application uses a React and TanStack Start front end, with a FastAPI engine and PostgreSQL behind it. Live AI marking is still marked unverified, and no marking-accuracy figure is claimed.",
+    lede: "An AI-assisted mathematics marking platform that keeps every mark explainable.",
+    text: "AETRIX explores what marking looks like when the reasoning stays visible. It ingests exam papers and mark schemes, turns a scheme into an approved, locked question blueprint, and tracks each script as a job. Marks stay tied to a criterion, mathematics is checked symbolically where a question allows it, and uncertainty goes to a person instead of becoming a silent zero. Teacher overrides keep the original mark, the reason and the reviewer in the audit trail. The public app uses React and TanStack Start, with a FastAPI engine and PostgreSQL behind it. It is pre-release: live AI marking is unverified, and no marking-accuracy figure is claimed.",
     facts: [
       ["Status", "Pre-release · live marking unverified"],
-      ["Frontend", "aetrix.pages.dev"],
-      ["Engine", "FastAPI · PostgreSQL"],
+      ["Stack", "React · FastAPI · PostgreSQL"],
+      ["Live app", "aetrix.pages.dev"],
       ["Source", "AetherRIP/Aetrix_V5.5"]
     ],
     tags: ["AI", "Education", "Mathematics", "FastAPI", "React", "Human review"],
@@ -56,8 +58,8 @@ window.ARTHUR_PROJECTS = {
   horizon: {
     title: "HORIZON",
     kicker: "Project III · Minecraft & community",
-    lede: "A Minecraft community and server project.",
-    text: "HORIZON is my Minecraft community and server project. The aim is a shared world that stays close to vanilla: a place for building, survival, exploration and events together, with the community mattering more than extra plugins. Server details and availability are not published on this site.",
+    lede: "A Minecraft community built around shared play.",
+    text: "HORIZON is my Minecraft community and server project. The idea is simple: a shared world that stays close to vanilla, where people can build, explore, survive and take part in events together. Running it is part of the point — keeping the infrastructure healthy, planning things for a community and making a place people want to return to. Server details and availability are not published on this site.",
     facts: [
       ["Status", "Community project"],
       ["Platform", "Minecraft · mostly vanilla"],

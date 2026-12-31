@@ -171,7 +171,7 @@ console.log('Browser: headless Chromium (software rendering in this environment)
   await wait(400);
   const info = await page.evaluate(() => {
     const text = document.body.innerText;
-    const ids = ['home', 'currently', 'projects', 'library', 'logbook', 'footer'];
+    const ids = ['home', 'about', 'currently', 'projects', 'learning', 'interests', 'direction', 'library', 'logbook', 'footer'];
     const imgs = [...document.images];
     const buttons = [...document.querySelectorAll('button')];
     return {
@@ -184,6 +184,7 @@ console.log('Browser: headless Chromium (software rendering in this environment)
       h1Text: document.querySelector('h1')?.textContent?.trim(),
       navLinks: document.querySelectorAll('.nav__link').length,
       navUnique: new Set([...document.querySelectorAll('.nav__link')].map((a) => a.getAttribute('href'))).size,
+      navAllTargets: [...document.querySelectorAll('.nav__link')].every((a) => { const id = a.getAttribute('href').slice(1); const target = document.getElementById(id); return !!(target && target.hasAttribute('data-nav-section')); }),
       skipHref: document.querySelector('.skip-link')?.getAttribute('href'),
       skipExists: !!document.querySelector('.skip-link'),
       header: !!document.querySelector('header#site-header'),
@@ -219,8 +220,9 @@ console.log('Browser: headless Chromium (software rendering in this environment)
   for (const s of info.sections) ok('section exists: ' + s.id, s.exists && s.heading.length > 0, s);
   ok('one h1 on the page', info.h1Count === 1, info.h1Count);
   ok('h1 wordmark preserved', info.heroTitle === 'ARTHUR.EXE', info.heroTitle);
-  ok('five primary nav links', info.navLinks === 5 && info.navUnique === 5, info.navLinks);
-  ok('skip link exists and targets content', info.skipExists && info.skipHref === '#currently', info.skipHref);
+  ok('nine primary nav links', info.navLinks === 9 && info.navUnique === 9, info.navLinks);
+  ok('every nav link targets a nav section', info.navAllTargets);
+  ok('skip link exists and targets content', info.skipExists && info.skipHref === '#about', info.skipHref);
   ok('header landmark exists', info.header);
   ok('main landmark exists', info.main);
   ok('footer landmark exists', info.footer);
@@ -298,7 +300,7 @@ console.log('Browser: headless Chromium (software rendering in this environment)
   ok('no-JS: entrance veil is hidden', !info.enterVisible);
   ok('no-JS: motion control is hidden', !info.motionToggleVisible);
   ok('no-JS: shelf notes are visible', info.firstShelfNoteOpacity === 1, info.firstShelfNoteOpacity);
-  ok('no-JS: all sections are present', info.sections >= 4, info.sections);
+  ok('no-JS: all sections are present', info.sections === 9, info.sections);
   ok('no-JS: hero wordmark is present', /ARTHUR\.EXE/.test(info.heroTitle || ''), info.heroTitle);
   await ctx.close();
 }
@@ -1150,7 +1152,7 @@ async function layerContext(opts, attr) {
     ok('viewport ' + v.name + ': responsive navigation mode is correct', v.touch ? info.navToggleDisplay !== 'none' : info.navToggleDisplay === 'none', { toggle: info.navToggleDisplay, nav: info.navLinksDisplay });
     ok('viewport ' + v.name + ': balanced quality and touch signal correct', info.quality === 'balanced' && info.touchSignal === v.touch, { q: info.quality, t: info.touchSignal });
     ok('viewport ' + v.name + ': non-lazy images load', info.broken === 0, info.broken);
-    ok('viewport ' + v.name + ': all sections render with a full hero', info.sections === 5 && info.heroMinH, { s: info.sections, hero: info.heroMinH });
+    ok('viewport ' + v.name + ': all sections render with a full hero', info.sections === 9 && info.heroMinH, { s: info.sections, hero: info.heroMinH });
     ok('viewport ' + v.name + ': no page or console errors', errs.length === 0, errs);
     await ctx.close();
   }

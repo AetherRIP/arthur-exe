@@ -20,7 +20,7 @@ All scripts serve the repository on `127.0.0.1` at an ephemeral port, so no sepa
 
 ```bash
 cd tests
-npm test              # Chromium suite, 370 checks, exits non-zero on any failed check
+npm test              # Chromium suite, 375 checks, exits non-zero on any failed check
 npm run test:firefox  # Firefox smoke checks, 38 checks
 npm run bench         # adaptive quality, frame pace, CPU-throttle and long-session report
 BENCH_GPU=1 npm run bench   # optional: ask Chromium for the host GPU via ANGLE/OpenGL

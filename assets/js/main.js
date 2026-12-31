@@ -2090,10 +2090,14 @@
   function getPaletteActions() {
     var actions = [
       { id: 'section-home', label: 'Go to Home', hint: 'Section 01', keywords: 'home hero top start', run: function () { closePalette(true); scrollToTop(false); } },
-      { id: 'section-currently', label: 'Jump to Currently', hint: 'Section 02', keywords: 'currently now state dashboard', run: function () { closePalette(true); scrollToSection('currently', true); } },
-      { id: 'section-projects', label: 'Jump to Project universe', hint: 'Section 03', keywords: 'projects worlds aether aetrix horizon', run: function () { closePalette(true); scrollToSection('projects', true); } },
-      { id: 'section-library', label: 'Jump to The Library', hint: 'Section 04', keywords: 'library shelves games fiction music mathematics technology', run: function () { closePalette(true); scrollToSection('library', true); } },
-      { id: 'section-logbook', label: 'Jump to The Logbook', hint: 'Section 05', keywords: 'logbook log timeline notes', run: function () { closePalette(true); scrollToSection('logbook', true); } },
+      { id: 'section-about', label: 'Jump to About', hint: 'Section 02', keywords: 'about arthur identity who mindset principles', run: function () { closePalette(true); scrollToSection('about', true); } },
+      { id: 'section-currently', label: 'Jump to Currently', hint: 'Section 03', keywords: 'currently now state dashboard snapshot', run: function () { closePalette(true); scrollToSection('currently', true); } },
+      { id: 'section-projects', label: 'Jump to Project universe', hint: 'Section 04', keywords: 'projects worlds aether aetrix horizon', run: function () { closePalette(true); scrollToSection('projects', true); } },
+      { id: 'section-learning', label: 'Jump to Learning', hint: 'Section 05', keywords: 'learning a-levels a levels maths mathematics physics computer science study', run: function () { closePalette(true); scrollToSection('learning', true); } },
+      { id: 'section-interests', label: 'Jump to Interests', hint: 'Section 06', keywords: 'interests fiction reading gaming minecraft books music science technology ai', run: function () { closePalette(true); scrollToSection('interests', true); } },
+      { id: 'section-direction', label: 'Jump to Direction', hint: 'Section 07', keywords: 'direction goals ambitions future hopes plans', run: function () { closePalette(true); scrollToSection('direction', true); } },
+      { id: 'section-library', label: 'Jump to The Library', hint: 'Section 08', keywords: 'library shelves games fiction music mathematics technology', run: function () { closePalette(true); scrollToSection('library', true); } },
+      { id: 'section-logbook', label: 'Jump to The Logbook', hint: 'Section 09', keywords: 'logbook log timeline notes', run: function () { closePalette(true); scrollToSection('logbook', true); } },
       { id: 'dossier-aether', label: 'Open dossier: AETHER', hint: 'Project I', keywords: 'aether project dossier celestial orbital', run: function (trigger) { closePalette(false); openDossier('aether', trigger); } },
       { id: 'dossier-aetrix', label: 'Open dossier: AETRIX', hint: 'Project II', keywords: 'aetrix project dossier signal', run: function (trigger) { closePalette(false); openDossier('aetrix', trigger); } },
       { id: 'dossier-horizon', label: 'Open dossier: HORIZON', hint: 'Project III', keywords: 'horizon project dossier city skyline', run: function (trigger) { closePalette(false); openDossier('horizon', trigger); } },
