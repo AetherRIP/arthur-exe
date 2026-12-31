@@ -205,7 +205,7 @@ console.log('Browser: headless Chromium (software rendering in this environment)
       heroTitle: document.querySelector('.hero__title')?.textContent?.replace(/\s+/g, ''),
       navAria: document.querySelector('.nav__link.is-active')?.getAttribute('aria-current'),
       noScript: document.querySelectorAll('noscript').length,
-      formFields: document.querySelectorAll('.now-form').length,
+      editControls: document.querySelectorAll('.now-field__edit, .now-form, [data-now-edit], [data-now-form]').length,
       logEntries: document.querySelectorAll('.log-entry').length,
       shelves: document.querySelectorAll('.archive-tile').length,
       projectCards: document.querySelectorAll('.project-card').length,
@@ -238,7 +238,7 @@ console.log('Browser: headless Chromium (software rendering in this environment)
   ok('design tokens present (midnight palette)', info.cssVars);
   ok('hero artwork image exists', info.heroImage);
   ok('nav marks the active section', info.navAria === 'location', info.navAria);
-  ok('four currently edit forms exist', info.formFields === 4, info.formFields);
+  ok('currently: no edit controls remain', info.editControls === 0, info.editControls);
   ok('six logbook entries exist', info.logEntries === 6, info.logEntries);
   ok('five library shelves exist', info.shelves === 5, info.shelves);
   ok('three project cards exist', info.projectCards === 3, info.projectCards);
@@ -1001,20 +1001,13 @@ async function layerContext(opts, attr) {
   const nearCurrently = await waitNear(page, 'currently');
   ok('nav: second hash link works', await page.evaluate(() => location.hash === '#currently') && nearCurrently);
 
-  // Currently editing
-  await page.click('[data-now-edit="building"]');
-  await wait(200);
-  ok('currently: edit opens the draft form', await page.evaluate(() => !document.getElementById('now-form-building').hidden));
-  await page.fill('#now-form-building [data-now-input="value"]', 'Test draft value');
-  await page.click('#now-form-building button[type="submit"]');
-  await wait(250);
-  const draft = await page.evaluate(() => ({ value: document.querySelector('[data-now-value="building"]').textContent.trim(), saved: localStorage.getItem('arthur-now-drafts') || '', hidden: document.getElementById('now-form-building').hidden }));
-  ok('currently: saving keeps a private draft in localStorage', /Test draft value/.test(draft.saved) && draft.value === 'Test draft value' && draft.hidden, draft);
-  await page.click('[data-now-edit="building"]');
-  await wait(150);
-  await page.click('[data-now-cancel="building"]');
-  await wait(150);
-  ok('currently: cancel closes the form', await page.evaluate(() => document.getElementById('now-form-building').hidden));
+  // Currently (read-only snapshot)
+  const snapshot = await page.evaluate(() => ({
+    controls: document.querySelectorAll('[data-now-edit], .now-field__edit, .now-form, #now-status').length,
+    values: [...document.querySelectorAll('.currently-row__value')].map((el) => el.textContent.trim())
+  }));
+  ok('currently: edit buttons and forms are removed', snapshot.controls === 0, snapshot.controls);
+  ok('currently: snapshot values stay visible', snapshot.values.length === 4 && snapshot.values.every((v) => v.length > 0), snapshot.values);
 
   // Dossier
   await page.evaluate(() => window.scrollTo(0, document.getElementById('projects').offsetTop + 120));

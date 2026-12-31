@@ -1118,8 +1118,8 @@ html.is-entering .enter__bar span { animation: enterBar 1.5s var(--ease-out) bot
   pointer-events: none;
 }
 .now-field:last-child::before { bottom: 0.3rem; }
-.now-field:is(:hover, :focus-within) { transform: translate3d(3px, 0, 0); }
-.now-field:is(:hover, :focus-within)::before { opacity: 1; transform: scaleY(1); }
+.now-field:hover { transform: translate3d(3px, 0, 0); }
+.now-field:hover::before { opacity: 1; transform: scaleY(1); }
 .now-field:last-child { border-bottom: 0; padding-bottom: 0.35rem; }
 .now-field__top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.55rem; }
 .now-field__label {
@@ -1133,62 +1133,13 @@ html.is-entering .enter__bar span { animation: enterBar 1.5s var(--ease-out) bot
   color: var(--lavender);
 }
 .now-field__label svg { width: 15px; height: 15px; color: var(--electric); }
-.now-field__tools { display: inline-flex; align-items: center; gap: 0.75rem; }
-.now-field__signal { display: inline-flex; align-items: flex-end; gap: 3px; height: 14px; }
-.now-field__signal i { display: block; width: 2px; height: 100%; background: var(--lavender); opacity: 0.55; transform: scaleY(0.32); transform-origin: 50% 100%; }
-.now-field__signal i:nth-child(2) { transform: scaleY(0.6); }
-.now-field__signal i:nth-child(3) { transform: scaleY(0.42); }
-.now-field__signal i:nth-child(4) { transform: scaleY(0.74); }
-.now-field__edit {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  min-height: 32px;
-  padding: 0.25rem 0.55rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  font-family: var(--font-mono);
-  font-size: 0.55rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--silver);
-  transition: border-color 0.25s, color 0.25s, background-color 0.25s;
-}
-.now-field__edit svg { width: 12px; height: 12px; color: var(--lavender); }
-.now-field__edit:hover, .now-field__edit[aria-expanded="true"] { border-color: var(--line-strong); color: var(--electric); background: rgba(var(--violet-rgb), 0.55); }
 .now-field__body { display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 1.1rem; align-items: center; }
 .now-field__art { width: 100%; height: auto; color: var(--lavender); opacity: 0.75; transition: transform 0.45s var(--ease), color 0.35s ease, opacity 0.35s ease; }
-.now-field:is(:hover, :focus-within) .now-field__art { transform: translate3d(0, -2px, 0) scale(1.04); color: var(--electric); opacity: 0.95; }
+.now-field:hover .now-field__art { transform: translate3d(0, -2px, 0) scale(1.04); color: var(--electric); opacity: 0.95; }
 .now-field__art .art-dot { fill: var(--electric); }
 .now-field__text { min-width: 0; }
 .currently-row__value { font-family: var(--font-serif); font-size: clamp(1.15rem, 2vw, 1.5rem); line-height: 1.25; color: var(--ivory); overflow-wrap: anywhere; }
-.now-field__text .currently-row__placeholder { font-style: italic; color: rgba(var(--ivory-rgb), 0.74); }
 .currently-row__note { margin-top: 0.3rem; font-size: 0.84rem; line-height: 1.55; color: var(--silver); overflow-wrap: anywhere; }
-.now-form {
-  display: grid;
-  gap: 0.65rem;
-  margin-top: 0.85rem;
-  padding: 0.9rem;
-  border: 1px solid var(--line);
-  background: rgba(var(--midnight-rgb), 0.62);
-}
-.now-form[hidden] { display: none; }
-.now-form__field { display: grid; gap: 0.3rem; font-family: var(--font-mono); font-size: 0.55rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--lavender); }
-.now-form__field input {
-  width: 100%;
-  min-height: 40px;
-  padding: 0.55rem 0.7rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: rgba(var(--indigo-rgb), 0.85);
-  color: var(--ivory);
-  font-family: var(--font-sans);
-  font-size: 0.9rem;
-  letter-spacing: 0;
-  text-transform: none;
-}
-.now-form__field input::placeholder { color: var(--muted); }
-.now-form__actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 
 .now-aside {
   position: relative;
@@ -2470,7 +2421,6 @@ html[data-motion="eco"] .cursor { display: none !important; }
   50% { border-color: rgba(var(--ivory-rgb), 0.9); transform: scaleY(0.4) scale(1.14); }
   100% { border-color: rgba(var(--electric-rgb), 0.38); transform: scaleY(0.4) scale(1); }
 }
-@keyframes signalPulse { 0%, 100% { transform: scaleY(0.28); opacity: 0.45; } 50% { transform: scaleY(1); opacity: 0.95; } }
 @keyframes orbitSpinA { from { transform: rotate(-24deg) scaleY(0.36); } to { transform: rotate(336deg) scaleY(0.36); } }
 @keyframes orbitSpinB { from { transform: rotate(28deg) scaleY(0.42); } to { transform: rotate(-332deg) scaleY(0.42); } }
 @keyframes deployRing { 0% { opacity: 0.85; transform: scale(0.55); } 100% { opacity: 0; transform: scale(2.4); } }
@@ -2704,14 +2654,6 @@ html[data-motion="eco"] .cursor { display: none !important; }
 @keyframes nowFieldIn {
   from { opacity: 0; transform: translate3d(0, 16px, 0); }
   to { opacity: 1; transform: none; }
-}
-@keyframes nowSwap {
-  0% { opacity: 0; transform: translate3d(10px, 0, 0); }
-  100% { opacity: 1; transform: none; }
-}
-@keyframes signalIdle {
-  0%, 100% { opacity: 0.32; }
-  50% { opacity: 0.92; }
 }
 @keyframes caretPulse {
   0%, 100% { opacity: 0.45; }
@@ -3082,27 +3024,15 @@ html[data-anim-quality="ultra"] .hero .cstar.is-near::before { animation: none !
 /* Navigation: active-section indicator sweeps in */
 html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .nav__link.is-active::after { animation: navIndicator 0.5s var(--ease-out) both; }
 
-/* Currently: staggered entrance, ambient indicators, dial and value swaps */
+/* Currently: staggered entrance, caret, dial and satellite pulses */
 html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .now.is-onscreen .currently-panel.is-visible .now-field { animation: nowFieldIn 0.7s var(--ease) backwards; }
 html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .now.is-onscreen .currently-panel.is-visible .now-field:nth-child(1) { animation-delay: 0.1s; }
 html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .now.is-onscreen .currently-panel.is-visible .now-field:nth-child(2) { animation-delay: 0.19s; }
 html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .now.is-onscreen .currently-panel.is-visible .now-field:nth-child(3) { animation-delay: 0.28s; }
 html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .now.is-onscreen .currently-panel.is-visible .now-field:nth-child(4) { animation-delay: 0.37s; }
-html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .now.is-onscreen .currently-panel.is-visible .now-field:not(:hover):not(:focus-within) .now-field__signal i { animation: signalIdle 3.9s ease-in-out infinite; }
-html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .now.is-onscreen .currently-panel.is-visible .now-field:not(:hover):not(:focus-within) .now-field__signal i:nth-child(2) { animation-delay: 0.45s; }
-html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .now.is-onscreen .currently-panel.is-visible .now-field:not(:hover):not(:focus-within) .now-field__signal i:nth-child(3) { animation-delay: 0.9s; animation-duration: 4.4s; }
-html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .now.is-onscreen .currently-panel.is-visible .now-field:not(:hover):not(:focus-within) .now-field__signal i:nth-child(4) { animation-delay: 1.35s; animation-duration: 5.1s; }
 html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .now.is-onscreen .currently-panel.is-visible .currently-panel__title .caret { animation: caretPulse 4.2s ease-in-out infinite; }
 html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .now.is-onscreen .currently-aside.is-visible .now-aside__dial { animation: dialSpin 110s linear infinite; }
 html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .now.is-onscreen .currently-aside.is-visible .dial-sat { animation: dialPulse 6s ease-in-out infinite; }
-html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .currently-row__value.is-swapping,
-html.js.is-loaded:is([data-motion="balanced"], [data-motion="cinematic"]) .currently-row__note.is-swapping { animation: nowSwap 0.55s var(--ease) both; }
-
-/* Currently: indicators animate only while the field is hovered, focused or being edited */
-html.js:is([data-motion="balanced"], [data-motion="cinematic"]) .now-field:is(:hover, :focus-within) .now-field__signal i { animation: signalPulse 1.15s ease-in-out infinite; }
-html.js:is([data-motion="balanced"], [data-motion="cinematic"]) .now-field:is(:hover, :focus-within) .now-field__signal i:nth-child(2) { animation-delay: 0.14s; }
-html.js:is([data-motion="balanced"], [data-motion="cinematic"]) .now-field:is(:hover, :focus-within) .now-field__signal i:nth-child(3) { animation-delay: 0.28s; }
-html.js:is([data-motion="balanced"], [data-motion="cinematic"]) .now-field:is(:hover, :focus-within) .now-field__signal i:nth-child(4) { animation-delay: 0.42s; }
 
 /* Project universe: quiet ambient life while the section is on screen.
    Balanced keeps one light motion per project; Cinematic adds the rest. */
@@ -3329,7 +3259,6 @@ html.js:is([data-motion="balanced"], [data-motion="cinematic"]) .footer__art.is-
 
   .now-field__body { grid-template-columns: 78px minmax(0, 1fr); gap: 0.85rem; }
   .now-field__top { gap: 0.6rem; }
-  .now-form { padding: 0.8rem; }
 
   .artifact--fiction, .artifact--tech { margin-top: 1.4rem; }
   .archive-tile { padding: 0.9rem 0.9rem 0.95rem; }
@@ -3432,7 +3361,6 @@ html.js:is([data-motion="balanced"], [data-motion="cinematic"]) .footer__art.is-
   .now-panel { padding: 0.95rem 0.85rem; }
   .now-field__art { display: none; }
   .now-field__body { grid-template-columns: 1fr; }
-  .now-form__actions .button { flex: 1 1 auto; }
   .log-entry__title { font-size: 1.16rem; }
   .ending__secret { width: 36px; height: 36px; }
   .back-to-top { padding: 0.4rem 0.6rem; font-size: 0.54rem; }
@@ -3629,7 +3557,7 @@ html:not(.js) .archive-tile__glyph .glyph-draw { stroke-dashoffset: 0; }
   .ending__moon, .ending__stars, .ending__ring, .section-kicker__dot,
   .hstar, .hero__stars, .hero__star-drift, .hero__moon::before, .hero__moon-halo, .hero__windows, .hero__kicker-line, .hero__index-list li,
   .hero__orbit-sat, .hero__scroll-track i, .hero__aurora span, .hero__fog, .hero__beam, .hero__grade, .hero__constellation-lines, .cstar::before, .hero__star-drift i, .window-light, .cglint,
-  .now-field__signal i, .fx-deploy, .fx-scan, .fx-birds, .fx-mist, .fx-sun, .fx-grid,
+  .fx-deploy, .fx-scan, .fx-birds, .fx-mist, .fx-sun, .fx-grid,
   .fx-link-pulse path, .fx-nodes circle, .fx-orbit, .fx-orbit-glow, .fx-city-lights i,
   .glyph-draw, .glyph-dot, .logbook__rain, .logbook__constellation path, .logbook__constellation circle,
   .footer__orbit, .footer__glint, .dream-room__lines line, .dossier[open], .dossier[open]::backdrop,

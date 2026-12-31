@@ -570,8 +570,7 @@
 
     <!-- ============================================================
          SECTION 03 — THE CURRENT STATE
-         EDIT: the text below holds the current defaults. Use the Edit
-         buttons to keep a private draft in this browser instead.
+         EDIT: the text below holds the snapshot shown on the page.
          ============================================================ -->
     <section class="section now" id="currently" tabindex="-1" data-nav-section data-pause-offscreen aria-labelledby="currently-title">
       <span class="section-index section-index--left" aria-hidden="true">03</span>
@@ -592,17 +591,13 @@
             <span class="frame-corners" aria-hidden="true"></span>
             <div class="now-panel__head">
               <span class="currently-panel__title">Now <span class="caret" aria-hidden="true">▸</span></span>
-              <span class="currently-panel__signal">Editable fields · drafts stay in this browser</span>
+              <span class="currently-panel__signal">A snapshot of what has my attention</span>
             </div>
 
             <div class="currently-list now-list">
               <article class="currently-row now-field" data-now-field="building">
                 <div class="now-field__top">
                   <span class="now-field__label"><svg aria-hidden="true"><use href="#icon-build"/></svg>Building</span>
-                  <span class="now-field__tools">
-                    <span class="now-field__signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-                    <button class="now-field__edit" type="button" data-now-edit="building" aria-label="Edit the Building field" aria-expanded="false" aria-controls="now-form-building"><svg aria-hidden="true"><use href="#icon-pencil"/></svg><span>Edit</span></button>
-                  </span>
                 </div>
                 <div class="now-field__body">
                   <svg class="now-field__art now-field__art--build" viewBox="0 0 120 64" aria-hidden="true" focusable="false">
@@ -614,23 +609,11 @@
                     <p class="currently-row__note" data-now-note="building">A website, a marking platform and a Minecraft community.</p>
                   </div>
                 </div>
-                <form class="now-form" id="now-form-building" data-now-form="building" hidden>
-                  <label class="now-form__field"><span>Building</span><input type="text" name="value" maxlength="80" placeholder="ARTHUR.EXE, AETRIX, HORIZON" data-now-input="value" autocomplete="off"></label>
-                  <label class="now-form__field"><span>Short note</span><input type="text" name="note" maxlength="120" placeholder="A short note" data-now-input="note" autocomplete="off"></label>
-                  <div class="now-form__actions">
-                    <button class="button button--small button--primary" type="submit">Keep draft</button>
-                    <button class="button button--small button--ghost" type="button" data-now-cancel="building">Cancel</button>
-                  </div>
-                </form>
               </article>
 
               <article class="currently-row now-field" data-now-field="learning">
                 <div class="now-field__top">
                   <span class="now-field__label"><svg aria-hidden="true"><use href="#icon-learn"/></svg>Learning</span>
-                  <span class="now-field__tools">
-                    <span class="now-field__signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-                    <button class="now-field__edit" type="button" data-now-edit="learning" aria-label="Edit the Learning field" aria-expanded="false" aria-controls="now-form-learning"><svg aria-hidden="true"><use href="#icon-pencil"/></svg><span>Edit</span></button>
-                  </span>
                 </div>
                 <div class="now-field__body">
                   <svg class="now-field__art now-field__art--learn" viewBox="0 0 120 64" aria-hidden="true" focusable="false">
@@ -644,23 +627,11 @@
                     <p class="currently-row__note" data-now-note="learning">Preparing for A-Levels, and how systems fit together.</p>
                   </div>
                 </div>
-                <form class="now-form" id="now-form-learning" data-now-form="learning" hidden>
-                  <label class="now-form__field"><span>Learning</span><input type="text" name="value" maxlength="80" placeholder="Mathematics, physics, computer science and AI" data-now-input="value" autocomplete="off"></label>
-                  <label class="now-form__field"><span>Short note</span><input type="text" name="note" maxlength="120" placeholder="A short note" data-now-input="note" autocomplete="off"></label>
-                  <div class="now-form__actions">
-                    <button class="button button--small button--primary" type="submit">Keep draft</button>
-                    <button class="button button--small button--ghost" type="button" data-now-cancel="learning">Cancel</button>
-                  </div>
-                </form>
               </article>
 
               <article class="currently-row now-field" data-now-field="playing">
                 <div class="now-field__top">
                   <span class="now-field__label"><svg aria-hidden="true"><use href="#icon-play"/></svg>Playing</span>
-                  <span class="now-field__tools">
-                    <span class="now-field__signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-                    <button class="now-field__edit" type="button" data-now-edit="playing" aria-label="Edit the Playing field" aria-expanded="false" aria-controls="now-form-playing"><svg aria-hidden="true"><use href="#icon-pencil"/></svg><span>Edit</span></button>
-                  </span>
                 </div>
                 <div class="now-field__body">
                   <svg class="now-field__art now-field__art--play" viewBox="0 0 120 64" aria-hidden="true" focusable="false">
@@ -673,23 +644,11 @@
                     <p class="currently-row__note" data-now-note="playing">Building, exploring and sharing worlds with other people.</p>
                   </div>
                 </div>
-                <form class="now-form" id="now-form-playing" data-now-form="playing" hidden>
-                  <label class="now-form__field"><span>Playing</span><input type="text" name="value" maxlength="80" placeholder="Video games and Minecraft" data-now-input="value" autocomplete="off"></label>
-                  <label class="now-form__field"><span>Short note</span><input type="text" name="note" maxlength="120" placeholder="A short note" data-now-input="note" autocomplete="off"></label>
-                  <div class="now-form__actions">
-                    <button class="button button--small button--primary" type="submit">Keep draft</button>
-                    <button class="button button--small button--ghost" type="button" data-now-cancel="playing">Cancel</button>
-                  </div>
-                </form>
               </article>
 
               <article class="currently-row now-field" data-now-field="reading">
                 <div class="now-field__top">
                   <span class="now-field__label"><svg aria-hidden="true"><use href="#icon-read"/></svg>Reading</span>
-                  <span class="now-field__tools">
-                    <span class="now-field__signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-                    <button class="now-field__edit" type="button" data-now-edit="reading" aria-label="Edit the Reading field" aria-expanded="false" aria-controls="now-form-reading"><svg aria-hidden="true"><use href="#icon-pencil"/></svg><span>Edit</span></button>
-                  </span>
                 </div>
                 <div class="now-field__body">
                   <svg class="now-field__art now-field__art--read" viewBox="0 0 120 64" aria-hidden="true" focusable="false">
@@ -701,14 +660,6 @@
                     <p class="currently-row__note" data-now-note="reading">Meaningful characters, relationships and imagined worlds.</p>
                   </div>
                 </div>
-                <form class="now-form" id="now-form-reading" data-now-form="reading" hidden>
-                  <label class="now-form__field"><span>Reading</span><input type="text" name="value" maxlength="80" placeholder="Fiction and books" data-now-input="value" autocomplete="off"></label>
-                  <label class="now-form__field"><span>Short note</span><input type="text" name="note" maxlength="120" placeholder="A short note" data-now-input="note" autocomplete="off"></label>
-                  <div class="now-form__actions">
-                    <button class="button button--small button--primary" type="submit">Keep draft</button>
-                    <button class="button button--small button--ghost" type="button" data-now-cancel="reading">Cancel</button>
-                  </div>
-                </form>
               </article>
             </div>
           </div>
@@ -726,15 +677,14 @@
             </svg>
             <p class="currently-aside__label"><svg aria-hidden="true"><use href="#icon-star4"/></svg>From the desk</p>
             <p class="currently-aside__quote">A snapshot, not a status feed.</p>
-            <p class="currently-aside__body">A snapshot, not a live status feed. Use Edit on any row to keep a private draft in this browser — drafts stay on this device and never leave it.</p>
+            <p class="currently-aside__body">A snapshot, not a live status feed. The four rows above change when I update the site; nothing here tracks you.</p>
             <dl class="now-key">
               <div><dt>Channels</dt><dd>04</dd></div>
-              <div><dt>Drafts</dt><dd>This device only</dd></div>
+              <div><dt>Updated</dt><dd>31 Dec 2026</dd></div>
             </dl>
           </aside>
         </div>
       </div>
-      <p class="sr-only" role="status" aria-live="polite" id="now-status"></p>
     </section>
 
     <!-- ============================================================
@@ -1322,7 +1272,7 @@
                 </summary>
                 <div class="log-entry__body">
                   <p class="log-entry__tag">Site milestone</p>
-                  <p>The site gets a new identity: midnight violet, editorial serif type and a shared animation scheduler. A command palette, hidden dream room, editable Currently fields and new responsive hero art arrive with it.</p>
+                  <p>The site gets a new identity: midnight violet, editorial serif type and a shared animation scheduler. A command palette, hidden dream room and new responsive hero art arrive with it.</p>
                 </div>
               </details>
 

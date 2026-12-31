@@ -18,7 +18,6 @@
 
   var STORE_MOTION = 'arthur-motion-mode';
   var STORE_CURSOR = 'arthur-cursor';
-  var STORE_NOW = 'arthur-now-drafts';
   var MODE_LABELS = { eco: 'Eco', balanced: 'Balanced', cinematic: 'Cinematic' };
   var MODES = ['eco', 'balanced', 'cinematic'];
   var QUALITY_ORDER = ['low', 'balanced', 'high', 'ultra'];
@@ -1358,171 +1357,6 @@
   }
 
   /* ==================================================================
-     THE CURRENT STATE — local drafts, never sent anywhere
-     ================================================================== */
-  var NOW_FIELDS = ['building', 'learning', 'playing', 'reading'];
-  var NOW_LABELS = { building: 'Building', learning: 'Learning', playing: 'Playing', reading: 'Reading' };
-  var nowDefaults = {};
-  var nowDrafts = {};
-
-  function readNowDrafts() {
-    var raw = safeGet(STORE_NOW, '');
-    if (!raw) return {};
-    var parsed = null;
-    try { parsed = JSON.parse(raw); } catch (err) { return {}; }
-    if (!parsed || typeof parsed !== 'object') return {};
-    var clean = {};
-    NOW_FIELDS.forEach(function (key) {
-      var entry = parsed[key];
-      if (!entry || typeof entry !== 'object') return;
-      var out = {};
-      if (typeof entry.value === 'string') {
-        var v = entry.value.trim().slice(0, 80);
-        if (v) out.value = v;
-      }
-      if (typeof entry.note === 'string') {
-        var n = entry.note.trim().slice(0, 120);
-        if (n) out.note = n;
-      }
-      if (out.value || out.note) clean[key] = out;
-    });
-    return clean;
-  }
-
-  function persistNowDrafts() {
-    var hasAny = Object.keys(nowDrafts).length > 0;
-    if (!hasAny) {
-      try { window.localStorage.removeItem(STORE_NOW); } catch (err) {}
-    } else {
-      safeSet(STORE_NOW, JSON.stringify(nowDrafts));
-    }
-  }
-
-  function renderNow() {
-    $$('.now-field').forEach(function (field) {
-      var key = field.getAttribute('data-now-field');
-      if (!key || !nowDefaults[key]) return;
-      var def = nowDefaults[key];
-      var draft = nowDrafts[key] || {};
-      var valueEl = $('[data-now-value]', field);
-      var noteEl = $('[data-now-note]', field);
-      var hasValue = typeof draft.value === 'string' && draft.value.trim() !== '';
-      var hasNote = typeof draft.note === 'string' && draft.note.trim() !== '';
-      if (valueEl) {
-        var nextValue = hasValue ? draft.value : def.value;
-        var valueChanged = valueEl.textContent !== nextValue;
-        valueEl.textContent = nextValue;
-        valueEl.classList.toggle('currently-row__placeholder', !(hasValue || def.value));
-        if (valueChanged && motionActive()) {
-          valueEl.classList.remove('is-swapping');
-          void valueEl.offsetWidth;
-          valueEl.classList.add('is-swapping');
-        }
-      }
-      if (noteEl) {
-        var nextNote = hasNote ? draft.note : def.note;
-        var noteChanged = noteEl.textContent !== nextNote;
-        noteEl.textContent = nextNote;
-        noteEl.classList.toggle('currently-row__placeholder', !(hasNote || def.note));
-        if (noteChanged && motionActive()) {
-          noteEl.classList.remove('is-swapping');
-          void noteEl.offsetWidth;
-          noteEl.classList.add('is-swapping');
-        }
-      }
-    });
-  }
-
-  function closeNowForm(field, focusEdit) {
-    var key = field.getAttribute('data-now-field');
-    var form = $('[data-now-form="' + key + '"]', field);
-    var btn = $('[data-now-edit="' + key + '"]', field);
-    if (form) form.hidden = true;
-    if (btn) {
-      btn.setAttribute('aria-expanded', 'false');
-      if (focusEdit) btn.focus();
-    }
-  }
-
-  function openNowForm(field) {
-    var key = field.getAttribute('data-now-field');
-    if (!key) return;
-    $$('.now-field').forEach(function (other) {
-      if (other !== field) {
-        var otherKey = other.getAttribute('data-now-field');
-        var otherForm = $('[data-now-form="' + otherKey + '"]', other);
-        if (otherForm && !otherForm.hidden) closeNowForm(other, false);
-      }
-    });
-    var form = $('[data-now-form="' + key + '"]', field);
-    var btn = $('[data-now-edit="' + key + '"]', field);
-    if (!form) return;
-    var draft = nowDrafts[key] || {};
-    var valueInput = $('[data-now-input="value"]', form);
-    var noteInput = $('[data-now-input="note"]', form);
-    if (valueInput) valueInput.value = draft.value || '';
-    if (noteInput) noteInput.value = draft.note || '';
-    form.hidden = false;
-    if (btn) btn.setAttribute('aria-expanded', 'true');
-    if (valueInput) valueInput.focus();
-  }
-
-  function setupCurrently() {
-    $$('.now-field').forEach(function (field) {
-      var key = field.getAttribute('data-now-field');
-      var valueEl = $('[data-now-value]', field);
-      var noteEl = $('[data-now-note]', field);
-      if (key) nowDefaults[key] = { value: valueEl ? valueEl.textContent : '', note: noteEl ? noteEl.textContent : '' };
-
-      var btn = $('[data-now-edit="' + key + '"]', field);
-      var form = $('[data-now-form="' + key + '"]', field);
-      var cancel = $('[data-now-cancel="' + key + '"]', field);
-      if (btn) {
-        btn.addEventListener('click', function () {
-          if (form && form.hidden) openNowForm(field);
-          else closeNowForm(field, true);
-        });
-      }
-      if (cancel) {
-        cancel.addEventListener('click', function () {
-          closeNowForm(field, true);
-          setStatus($('#now-status'), NOW_LABELS[key] + ' edit cancelled. Showing the saved version.');
-        });
-      }
-      if (form) {
-        form.addEventListener('submit', function (e) {
-          e.preventDefault();
-          var valueInput = $('[data-now-input="value"]', form);
-          var noteInput = $('[data-now-input="note"]', form);
-          var value = valueInput ? valueInput.value.trim().slice(0, 80) : '';
-          var note = noteInput ? noteInput.value.trim().slice(0, 120) : '';
-          if (!value && !note) {
-            delete nowDrafts[key];
-          } else {
-            nowDrafts[key] = {};
-            if (value) nowDrafts[key].value = value;
-            if (note) nowDrafts[key].note = note;
-          }
-          persistNowDrafts();
-          renderNow();
-          closeNowForm(field, true);
-          setStatus($('#now-status'), NOW_LABELS[key] + ' draft saved in this browser only.');
-        });
-        form.addEventListener('keydown', function (e) {
-          if (e.key === 'Escape') {
-            e.preventDefault();
-            e.stopPropagation();
-            closeNowForm(field, true);
-            setStatus($('#now-status'), NOW_LABELS[key] + ' edit cancelled.');
-          }
-        });
-      }
-    });
-    nowDrafts = readNowDrafts();
-    renderNow();
-  }
-
-  /* ==================================================================
      PROJECT UNIVERSE — hover, focus, tap and tilt
      ================================================================== */
   var projectCards = $$('.project-card');
@@ -2455,7 +2289,6 @@
     setupPause();
     setupPointer();
     setupMeteorsAndEggs();
-    setupCurrently();
     setupProjects();
     setupLibrary();
     setupLogbook();
