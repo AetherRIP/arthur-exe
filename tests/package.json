@@ -1,0 +1,14 @@
+{
+  "name": "arthur-exe-tests",
+  "private": true,
+  "type": "module",
+  "description": "Browser test and benchmark scripts for ARTHUR.EXE. Dev-only; the site itself has no runtime dependencies.",
+  "scripts": {
+    "test": "node living-homepage.mjs",
+    "bench": "node benchmark.mjs",
+    "test:firefox": "node firefox-smoke.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.49.1"
+  }
+}

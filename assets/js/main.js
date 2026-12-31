@@ -14,12 +14,15 @@
 
   var reduceQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   var finePointerQuery = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)') : null;
+  var coarsePointerQuery = window.matchMedia ? window.matchMedia('(pointer: coarse)') : null;
 
   var STORE_MOTION = 'arthur-motion-mode';
   var STORE_CURSOR = 'arthur-cursor';
   var STORE_NOW = 'arthur-now-drafts';
   var MODE_LABELS = { eco: 'Eco', balanced: 'Balanced', cinematic: 'Cinematic' };
   var MODES = ['eco', 'balanced', 'cinematic'];
+  var QUALITY_ORDER = ['low', 'balanced', 'high', 'ultra'];
+  var QUALITY_LABELS = { low: 'Low', balanced: 'Balanced', high: 'High', ultra: 'Ultra' };
   var PROJECT_ORDER = ['aether', 'aetrix', 'horizon'];
 
   var state = {
@@ -35,7 +38,16 @@
     dreamOpen: false,
     dossierOpen: false,
     pointerSeen: false,
-    loaded: false
+    loaded: false,
+    quality: 'balanced',
+    qualityDevice: 'balanced',
+    qualityPerfCap: 'ultra',
+    qualityCeiling: 'balanced',
+    qualityReason: 'initial',
+    lastPerf: null,
+    qualityProbeActive: false,
+    qualityStrain: false,
+    qualityMinimal: false
   };
 
   function rand(min, max) { return min + Math.random() * (max - min); }
@@ -60,6 +72,333 @@
     return state.cursorPref && state.finePointer && !state.reduced && state.mode !== 'eco' && !state.modalOpen && !state.menuOpen;
   }
   function onDialogChange() { updateModalState(); }
+
+  /* ------------------------------------------------------------------
+     Device-adaptive animation quality
+     Internal levels: low -> balanced -> high -> ultra.
+     Hints choose a starting level; measured frame pacing adapts it.
+     No single hardware hint can force a device to low by itself.
+     ------------------------------------------------------------------ */
+  function qualityRank(q) {
+    var i = QUALITY_ORDER.indexOf(q);
+    return i === -1 ? 0 : i;
+  }
+  function qualityMin(a, b) {
+    return qualityRank(a) <= qualityRank(b) ? a : b;
+  }
+  function qualityCeilingFor(mode, reduced) {
+    if (reduced || mode === 'eco') return 'low';
+    if (mode === 'cinematic') return 'ultra';
+    return 'balanced';
+  }
+  function deviceSignals() {
+    var mem = (typeof navigator.deviceMemory === 'number' && isFinite(navigator.deviceMemory)) ? navigator.deviceMemory : null;
+    var cores = (typeof navigator.hardwareConcurrency === 'number' && isFinite(navigator.hardwareConcurrency)) ? navigator.hardwareConcurrency : null;
+    var w = window.innerWidth || doc.documentElement.clientWidth || 1280;
+    var h = window.innerHeight || doc.documentElement.clientHeight || 720;
+    var dpr = window.devicePixelRatio || 1;
+    var coarse = !!(coarsePointerQuery && coarsePointerQuery.matches);
+    var fine = !!(finePointerQuery && finePointerQuery.matches);
+    var touch = coarse && !fine;
+    if (!touch && typeof navigator.maxTouchPoints === 'number' && navigator.maxTouchPoints > 0 && !fine) touch = true;
+    return {
+      memory: mem,
+      cores: cores,
+      touch: touch,
+      width: w,
+      height: h,
+      dpr: dpr,
+      pixels: w * h * dpr * dpr
+    };
+  }
+  function deviceTargetQuality() {
+    if (state.reduced || state.mode === 'eco') return 'low';
+    var s = deviceSignals();
+    var score = 2;
+    var lowFlags = 0;
+    if (!s.touch && s.width >= 1200) score += 1;
+    if (s.cores !== null) {
+      if (s.cores >= 8) score += 2;
+      else if (s.cores >= 4) score += 1;
+      else if (s.cores <= 2) score -= 1;
+      if (s.cores <= 2) lowFlags += 1;
+    }
+    if (s.memory !== null) {
+      if (s.memory >= 8) score += 2;
+      else if (s.memory >= 4) score += 1;
+      else if (s.memory <= 2) score -= 1;
+      if (s.memory <= 2) lowFlags += 1;
+    }
+    if (s.cores !== null && s.memory !== null && s.cores <= 2 && s.memory <= 2) score -= 2;
+    if (s.pixels > 8500000) score -= 1;
+    if (s.pixels > 14000000) lowFlags += 1;
+    var target;
+    if (score >= 6) target = 'ultra';
+    else if (score >= 3) target = 'high';
+    else if (score >= 2) target = 'balanced';
+    else target = 'low';
+    // One weak hint alone is not enough to start in the lowest level.
+    if (target === 'low' && lowFlags < 2) target = 'balanced';
+    if (s.touch) {
+      // Touch lowers the ceiling to protect battery and thermals, but a flagship
+      // phone with strong memory/core hints can still use the HIGH tier.
+      var touchCap = 'balanced';
+      if (s.width >= 900) touchCap = 'high';
+      else if (s.memory !== null && s.memory >= 8 && s.cores !== null && s.cores >= 8 && s.pixels <= 2500000) touchCap = 'high';
+      target = qualityMin(target, touchCap);
+    }
+    return qualityMin(target, qualityCeilingFor(state.mode, state.reduced));
+  }
+  function effectiveQuality() {
+    var ceiling = qualityCeilingFor(state.mode, state.reduced);
+    state.qualityCeiling = ceiling;
+    return qualityMin(qualityMin(state.qualityDevice, state.qualityPerfCap), ceiling);
+  }
+  function parallaxAllowed() {
+    return !state.reduced && state.mode !== 'eco' && state.finePointer &&
+      state.quality !== 'low' && !state.modalOpen && !state.menuOpen && state.heroVisible;
+  }
+  function parallaxFactor() {
+    if (!parallaxAllowed()) return 0;
+    if (state.quality === 'ultra') return 1;
+    if (state.quality === 'high') return 0.78;
+    return 0.36;
+  }
+  function clearHeroParallax() {
+    var hero = heroEl || $('#home');
+    if (!hero) return;
+    ['--px', '--py', '--lx', '--ly'].forEach(function (p) { hero.style.removeProperty(p); });
+    hero.classList.remove('has-pointer');
+    setNearStar(null);
+  }
+  function applyQualityAttrs() {
+    root.setAttribute('data-anim-quality', state.quality);
+    if (state.qualityStrain) root.setAttribute('data-anim-strain', 'true');
+    else root.removeAttribute('data-anim-strain');
+    if (state.qualityMinimal) root.setAttribute('data-anim-minimal', 'true');
+    else root.removeAttribute('data-anim-minimal');
+  }
+  function syncQuality(reason) {
+    var next = effectiveQuality();
+    var changed = next !== state.quality;
+    state.quality = next;
+    state.qualityReason = reason || state.qualityReason;
+    if (next !== 'low' || state.mode === 'eco' || state.reduced) {
+      state.qualityStrain = false;
+      state.qualityMinimal = false;
+    }
+    applyQualityAttrs();
+    if (state.quality === 'low' || !parallaxAllowed()) clearHeroParallax();
+    if (changed) {
+      state.qualityProbeActive = false;
+      if (state.mode === 'eco' || state.reduced) resetPointerEffects();
+    }
+    return changed;
+  }
+  function refreshDeviceQuality(reason) {
+    var prev = state.quality;
+    state.qualityDevice = deviceTargetQuality();
+    state.qualityCeiling = qualityCeilingFor(state.mode, state.reduced);
+    if (!state.qualityPerfCap) state.qualityPerfCap = 'ultra';
+    state.quality = effectiveQuality();
+    state.qualityReason = reason || state.qualityReason;
+    if (state.quality !== 'low' || state.mode === 'eco' || state.reduced || reason === 'mode' || reason === 'reduced' || reason === 'reduced-off') {
+      state.qualityStrain = false;
+      state.qualityMinimal = false;
+    }
+    applyQualityAttrs();
+    if (state.quality === 'low' || !parallaxAllowed()) clearHeroParallax();
+    return prev !== state.quality;
+  }
+
+  /* Frame-pacing probe: short rAF bursts, never a permanent loop. */
+  var QUALITY_PROBE = {
+    raf: 0,
+    timer: 0,
+    active: false,
+    startedAt: 0,
+    lastAt: 0,
+    deltas: [],
+    healthy: 0,
+    lastChangeAt: -1e9
+  };
+  var PROBE_MS = 1700;
+  var PROBE_MAX_MS = 5000;
+  var PROBE_MIN_DELTAS = 4;
+
+  function qualityAnimationsActive() {
+    return state.loaded && state.tabVisible && state.heroVisible && !state.modalOpen &&
+      !state.reduced && state.mode !== 'eco' && !doc.hidden;
+  }
+  function qualityProbeNeeded() {
+    // Keep sampling whenever ambient motion is active. Even at LOW (or the
+    // device's own cap) a slow device can enter strain, and a recovered
+    // device can climb back up.
+    return qualityAnimationsActive();
+  }
+  function nowMs() {
+    return (window.performance && window.performance.now) ? window.performance.now() : Date.now();
+  }
+  function stopQualityProbe() {
+    if (QUALITY_PROBE.timer) {
+      window.clearTimeout(QUALITY_PROBE.timer);
+      QUALITY_PROBE.timer = 0;
+    }
+    if (QUALITY_PROBE.raf) {
+      window.cancelAnimationFrame(QUALITY_PROBE.raf);
+      QUALITY_PROBE.raf = 0;
+    }
+    QUALITY_PROBE.active = false;
+    state.qualityProbeActive = false;
+  }
+  function scheduleQualityProbe(delay) {
+    if (QUALITY_PROBE.active) return;
+    if (QUALITY_PROBE.timer) window.clearTimeout(QUALITY_PROBE.timer);
+    QUALITY_PROBE.timer = 0;
+    if (!qualityProbeNeeded()) return;
+    var wait = typeof delay === 'number' ? delay : 900;
+    QUALITY_PROBE.timer = window.setTimeout(beginQualityProbe, Math.max(0, wait));
+  }
+  function beginQualityProbe() {
+    QUALITY_PROBE.timer = 0;
+    if (QUALITY_PROBE.active || !qualityProbeNeeded()) return;
+    QUALITY_PROBE.active = true;
+    state.qualityProbeActive = true;
+    QUALITY_PROBE.startedAt = nowMs();
+    QUALITY_PROBE.lastAt = 0;
+    QUALITY_PROBE.deltas = [];
+    QUALITY_PROBE.raf = window.requestAnimationFrame(qualityProbeFrame);
+  }
+  function qualityProbeFrame(now) {
+    if (!QUALITY_PROBE.active) return;
+    if (!qualityProbeNeeded()) {
+      stopQualityProbe();
+      return;
+    }
+    if (!QUALITY_PROBE.lastAt) {
+      QUALITY_PROBE.lastAt = now;
+    } else {
+      var dt = now - QUALITY_PROBE.lastAt;
+      QUALITY_PROBE.lastAt = now;
+      // Keep very slow frames too: a device at 2-5 FPS must still be seen as
+      // overloaded instead of hiding in a discarded delta.
+      if (dt > 0 && dt < 1200) QUALITY_PROBE.deltas.push(dt);
+    }
+    var elapsed = now - QUALITY_PROBE.startedAt;
+    var enough = elapsed >= PROBE_MS && QUALITY_PROBE.deltas.length >= PROBE_MIN_DELTAS;
+    if (!enough && elapsed < PROBE_MAX_MS) {
+      QUALITY_PROBE.raf = window.requestAnimationFrame(qualityProbeFrame);
+    } else {
+      finishQualityProbe(now);
+    }
+  }
+  function finishQualityProbe(now) {
+    QUALITY_PROBE.active = false;
+    state.qualityProbeActive = false;
+    QUALITY_PROBE.raf = 0;
+    var deltas = QUALITY_PROBE.deltas;
+    var healthyPace = false;
+    var canRestore = false;
+    var action = 'none';
+    if (deltas.length >= 2) {
+      var sum = 0;
+      for (var i = 0; i < deltas.length; i++) sum += deltas[i];
+      var avg = sum / deltas.length;
+      var sorted = deltas.slice().sort(function (a, b) { return a - b; });
+      var p95 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))];
+      var fps = 1000 / Math.max(1, avg);
+      state.lastPerf = {
+        fps: Math.round(fps * 10) / 10,
+        avgFrame: Math.round(avg * 10) / 10,
+        p95: Math.round(p95 * 10) / 10,
+        frames: deltas.length
+      };
+      // Wide hysteresis: drop below 45 FPS / p95 30 ms, restore only above
+      // 54 FPS / p95 24 ms after two healthy samples and a 12 s cooldown.
+      var severe = fps < 30 || p95 > 50;
+      var slow = fps < 45 || p95 > 30;
+      var currentRank = qualityRank(state.quality);
+      var maxAllowed = qualityMin(state.qualityDevice, qualityCeilingFor(state.mode, state.reduced));
+      canRestore = currentRank < qualityRank(maxAllowed);
+      healthyPace = fps >= 54 && p95 <= 24;
+      if (severe || slow) {
+        if (currentRank > 0) {
+          state.qualityPerfCap = QUALITY_ORDER[currentRank - 1];
+          state.qualityStrain = false;
+          state.qualityMinimal = false;
+          QUALITY_PROBE.healthy = 0;
+          QUALITY_PROBE.lastChangeAt = now;
+          syncQuality('performance');
+          action = 'drop';
+        } else if (!state.qualityStrain) {
+          state.qualityStrain = true;
+          state.qualityMinimal = false;
+          QUALITY_PROBE.healthy = 0;
+          QUALITY_PROBE.lastChangeAt = now;
+          syncQuality('performance');
+          action = 'strain';
+        } else if (!state.qualityMinimal) {
+          state.qualityMinimal = true;
+          QUALITY_PROBE.healthy = 0;
+          QUALITY_PROBE.lastChangeAt = now;
+          syncQuality('performance');
+          action = 'minimal';
+        } else {
+          action = 'floor';
+        }
+      } else if (healthyPace) {
+        if (state.qualityMinimal) {
+          if (now - QUALITY_PROBE.lastChangeAt >= 12000) {
+            QUALITY_PROBE.healthy += 1;
+            if (QUALITY_PROBE.healthy >= 2) {
+              state.qualityMinimal = false;
+              QUALITY_PROBE.healthy = 0;
+              syncQuality('performance');
+              action = 'restore-minimal';
+            }
+          } else {
+            QUALITY_PROBE.healthy = 0;
+          }
+        } else if (state.qualityStrain) {
+          if (now - QUALITY_PROBE.lastChangeAt >= 12000) {
+            QUALITY_PROBE.healthy += 1;
+            if (QUALITY_PROBE.healthy >= 2) {
+              state.qualityStrain = false;
+              QUALITY_PROBE.healthy = 0;
+              syncQuality('performance');
+              action = 'restore-strain';
+            }
+          } else {
+            QUALITY_PROBE.healthy = 0;
+          }
+        } else if (canRestore) {
+          if (now - QUALITY_PROBE.lastChangeAt >= 12000) {
+            QUALITY_PROBE.healthy += 1;
+            if (QUALITY_PROBE.healthy >= 2) {
+              var nextRank = Math.min(qualityRank(maxAllowed), currentRank + 1);
+              state.qualityPerfCap = QUALITY_ORDER[nextRank];
+              QUALITY_PROBE.healthy = 0;
+              syncQuality('performance');
+              action = 'restore';
+            }
+          } else {
+            QUALITY_PROBE.healthy = 0;
+          }
+        } else {
+          QUALITY_PROBE.healthy = 0;
+        }
+      } else {
+        QUALITY_PROBE.healthy = 0;
+      }
+    }
+    // Step down quickly while a device is overloaded; settle to a slow
+    // cadence once stable or once the floor is reached.
+    var nextDelay = 9000;
+    if (action === 'drop' || action === 'strain' || action === 'minimal') nextDelay = 1500;
+    else if (QUALITY_PROBE.healthy > 0 || (healthyPace && (state.qualityMinimal || state.qualityStrain || canRestore))) nextDelay = 4000;
+    else if (state.quality === 'low') nextDelay = 15000;
+    scheduleQualityProbe(nextDelay);
+  }
 
   /* ------------------------------------------------------------------
      Shared animation scheduler
@@ -140,6 +479,12 @@
     if (announce) {
       setStatus($('#motion-status'), 'Motion mode: ' + MODE_LABELS[mode] + (state.reduced ? '. System reduced motion is on.' : '.'));
     }
+    stopQualityProbe();
+    state.qualityPerfCap = 'ultra';
+    state.qualityStrain = false;
+    state.qualityMinimal = false;
+    if (typeof QUALITY_PROBE !== 'undefined') QUALITY_PROBE.healthy = 0;
+    refreshDeviceQuality('mode');
     syncCursorUI();
     modeSubscribers.forEach(function (fn) { try { fn(mode); } catch (err) {} });
     if (mode === 'eco' || state.reduced) {
@@ -147,6 +492,7 @@
       closeEntranceInstant();
     }
     updateMeteorSchedule();
+    scheduleQualityProbe(1200);
     measureScroll();
     requestScrollFrame();
   }
@@ -224,7 +570,9 @@
     if (state.loaded) return;
     state.loaded = true;
     root.classList.add('is-loaded');
+    positionWindowLights();
     updateMeteorSchedule();
+    scheduleQualityProbe(1000);
   }
 
   function finishEntrance(instant) {
@@ -424,9 +772,18 @@
     window.addEventListener('scroll', function () {
       requestScrollFrame();
     }, { passive: true });
+    var qualityResizeTimer = 0;
     window.addEventListener('resize', function () {
       scheduleMeasure();
+      positionWindowLights();
       if (state.menuOpen && window.innerWidth > 1060) setMenu(false);
+      window.clearTimeout(qualityResizeTimer);
+      qualityResizeTimer = window.setTimeout(function () {
+        stopQualityProbe();
+        if (typeof QUALITY_PROBE !== 'undefined') QUALITY_PROBE.healthy = 0;
+        refreshDeviceQuality('resize');
+        scheduleQualityProbe(1200);
+      }, 300);
     }, { passive: true });
     $$('a[href^="#"]').forEach(function (link) {
       link.addEventListener('click', function (e) {
@@ -500,6 +857,7 @@
       pauseEls.forEach(function (el) { el.classList.add('is-onscreen'); if (el.id === 'home') el.classList.add('is-visible'); });
       state.heroVisible = true;
       updateMeteorSchedule();
+      scheduleQualityProbe(1200);
       return;
     }
     var io = new IntersectionObserver(function (entries) {
@@ -511,7 +869,12 @@
           el.classList.toggle('is-visible', on);
           state.heroVisible = on;
           updateMeteorSchedule();
-          if (!on) hideSpot();
+          if (on) {
+            scheduleQualityProbe(1200);
+          } else {
+            stopQualityProbe();
+            hideSpot();
+          }
         }
       });
     }, { threshold: 0.02 });
@@ -698,14 +1061,29 @@
         var ly = y - r.top;
         var rx = lx / Math.max(1, r.width);
         var ry = ly / Math.max(1, r.height);
-        heroEl.classList.add('has-pointer');
-        heroEl.style.setProperty('--px', ((rx - 0.5) * 2).toFixed(3));
-        heroEl.style.setProperty('--py', ((ry - 0.5) * 2).toFixed(3));
-        heroEl.style.setProperty('--lx', lx.toFixed(0) + 'px');
-        heroEl.style.setProperty('--ly', ly.toFixed(0) + 'px');
-        if (constellationStars.length) updateConstellation(lx, ly, r);
+        var pf = parallaxFactor();
+        var showSpot = state.finePointer && state.quality !== 'low' && !state.modalOpen && !state.menuOpen;
+        heroEl.classList.toggle('has-pointer', showSpot);
+        if (pf > 0) {
+          heroEl.style.setProperty('--px', ((rx - 0.5) * 2 * pf).toFixed(3));
+          heroEl.style.setProperty('--py', ((ry - 0.5) * 2 * pf).toFixed(3));
+        } else {
+          heroEl.style.removeProperty('--px');
+          heroEl.style.removeProperty('--py');
+        }
+        if (showSpot) {
+          heroEl.style.setProperty('--lx', lx.toFixed(0) + 'px');
+          heroEl.style.setProperty('--ly', ly.toFixed(0) + 'px');
+          if (constellationStars.length) updateConstellation(lx, ly, r);
+        } else {
+          heroEl.style.removeProperty('--lx');
+          heroEl.style.removeProperty('--ly');
+          setNearStar(null);
+        }
       } else {
         heroEl.classList.remove('has-pointer');
+        heroEl.style.removeProperty('--px');
+        heroEl.style.removeProperty('--py');
         setNearStar(null);
       }
     }
@@ -971,8 +1349,10 @@
       resetPointerEffects();
       clearMeteorTimer();
       clearBurstTimers();
+      stopQualityProbe();
     } else {
       updateMeteorSchedule();
+      scheduleQualityProbe(1200);
     }
     syncCursorUI();
   }
@@ -1911,19 +2291,27 @@
     var wasReduced = state.reduced;
     state.reduced = !!(reduceQuery && reduceQuery.matches);
     if (wasReduced === state.reduced) return;
+    stopQualityProbe();
+    state.qualityPerfCap = 'ultra';
+    state.qualityStrain = false;
+    state.qualityMinimal = false;
+    if (typeof QUALITY_PROBE !== 'undefined') QUALITY_PROBE.healthy = 0;
     if (state.reduced) {
       finishEntrance(true);
       resetPointerEffects();
       revealAllImmediately();
+      refreshDeviceQuality('reduced');
       syncCursorUI();
       modeSubscribers.forEach(function (fn) { try { fn(state.mode); } catch (err) {} });
       updateMeteorSchedule();
       setStatus($('#motion-status'), 'Reduced motion is on. Animations are off.');
     } else {
+      refreshDeviceQuality('reduced-off');
       refreshReveals();
       syncCursorUI();
       modeSubscribers.forEach(function (fn) { try { fn(state.mode); } catch (err) {} });
       updateMeteorSchedule();
+      scheduleQualityProbe(1200);
       scheduleMeasure();
     }
   }
@@ -1932,6 +2320,10 @@
     state.finePointer = !!(finePointerQuery && finePointerQuery.matches);
     syncCursorUI();
     if (!state.finePointer) resetPointerEffects();
+    stopQualityProbe();
+    if (typeof QUALITY_PROBE !== 'undefined') QUALITY_PROBE.healthy = 0;
+    refreshDeviceQuality('pointer');
+    scheduleQualityProbe(1200);
   }
 
   function handleVisibility() {
@@ -1941,9 +2333,11 @@
     if (!state.tabVisible) {
       clearMeteorTimer();
       clearBurstTimers();
+      stopQualityProbe();
     } else {
       updateMeteorSchedule();
       requestScrollFrame();
+      scheduleQualityProbe(1500);
     }
   }
 
@@ -1964,6 +2358,7 @@
     });
     if (doc.fonts && doc.fonts.ready && typeof doc.fonts.ready.then === 'function') {
       doc.fonts.ready.then(function () {
+        positionWindowLights();
         scheduleMeasure();
         refreshReveals();
       }).catch(function () {});
@@ -1975,13 +2370,74 @@
     });
   }
 
+  /* Map the warm window lights onto the same object-fit cover crop as the
+     hero artwork. Source coordinates are in the 1400 x 756 scene image. */
+  var WINDOW_LIGHT_SOURCES = [[985, 585], [1105, 500], [1120, 610], [1240, 545]];
+  function positionWindowLights() {
+    var hero = $('#home');
+    var lights = $$('.window-light');
+    if (!hero || !lights.length) return;
+    var W = hero.clientWidth || 1;
+    var H = hero.clientHeight || 1;
+    var iw = 1400;
+    var ih = 756;
+    var scale = Math.max(W / iw, H / ih);
+    var rw = iw * scale;
+    var rh = ih * scale;
+    var offX = (W - rw) * 0.62;
+    var offY = (H - rh) * 0.44;
+    var zoom = 1.06;
+    lights.forEach(function (el, i) {
+      var src = WINDOW_LIGHT_SOURCES[i % WINDOW_LIGHT_SOURCES.length];
+      var x = offX + src[0] * scale;
+      var y = offY + src[1] * scale;
+      x = W / 2 + (x - W / 2) * zoom;
+      y = H / 2 + (y - H / 2) * zoom;
+      el.style.left = (x / W * 100).toFixed(3) + '%';
+      el.style.top = (y / H * 100).toFixed(3) + '%';
+      el.style.width = (18 * scale * zoom).toFixed(1) + 'px';
+      el.style.height = (28 * scale * zoom).toFixed(1) + 'px';
+      // Cropped-out window lights must not keep animating off screen.
+      el.classList.toggle('is-offscreen', x < -12 || x > W + 12 || y < -12 || y > H + 12);
+    });
+  }
+
+  function setupHeroStars() {
+    var stars = $$('.hero__stars .hstar');
+    stars.forEach(function (star, i) {
+      var a = Math.sin((i + 1) * 12.9898) * 43758.5453;
+      var b = a - Math.floor(a);
+      var c = Math.sin((i + 19) * 78.233) * 12543.123;
+      var d = c - Math.floor(c);
+      var e = Math.sin((i + 47) * 39.346) * 23719.77;
+      var f = e - Math.floor(e);
+      var tier = i < 16 ? 1 : (i < 32 ? 2 : (i < 46 ? 3 : 4));
+      star.classList.add('hstar--tier-' + tier);
+      star.style.setProperty('--tw-dur', (6.4 + b * 5.6).toFixed(2) + 's');
+      star.style.setProperty('--tw-delay', (-(d * 9.5)).toFixed(2) + 's');
+      star.style.setProperty('--tw-lo', (0.24 + f * 0.2).toFixed(2));
+      star.style.setProperty('--tw-mid', (0.56 + b * 0.2).toFixed(2));
+      star.style.setProperty('--tw-hi', (0.78 + d * 0.2).toFixed(2));
+      star.style.setProperty('--tw-lo2', (0.38 + f * 0.28).toFixed(2));
+    });
+  }
+
   function init() {
     state.reduced = !!(reduceQuery && reduceQuery.matches);
     state.finePointer = !!(finePointerQuery && finePointerQuery.matches);
     state.tabVisible = !doc.hidden;
     state.mode = readMode();
     state.cursorPref = readCursorPref();
+    state.qualityPerfCap = 'ultra';
+    state.qualityStrain = false;
+    state.qualityMinimal = false;
     root.setAttribute('data-motion', state.mode);
+    state.qualityDevice = deviceTargetQuality();
+    state.quality = effectiveQuality();
+    state.qualityReason = 'init';
+    applyQualityAttrs();
+    setupHeroStars();
+    positionWindowLights();
     syncModeUI();
     root.classList.add('js-ready');
     if (state.tabVisible === false) root.classList.add('is-tab-hidden');
@@ -2024,7 +2480,17 @@
           schedulerJobs: Scheduler.size(),
           schedulerRunning: Scheduler.running(),
           loaded: state.loaded,
-          entranceDone: entranceDone
+          entranceDone: entranceDone,
+          quality: state.quality,
+          qualityDevice: state.qualityDevice,
+          qualityPerfCap: state.qualityPerfCap,
+          qualityCeiling: state.qualityCeiling,
+          qualityReason: state.qualityReason,
+          qualityPerf: state.lastPerf,
+          qualityProbeActive: state.qualityProbeActive,
+          qualityStrain: state.qualityStrain,
+          qualityMinimal: state.qualityMinimal,
+          qualitySignals: deviceSignals()
         };
       },
       openPalette: openPalette,

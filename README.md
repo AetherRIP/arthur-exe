@@ -19,11 +19,38 @@ The header **Motion** control (or the command palette) selects one of three prof
 
 | Profile | What it does |
 | --- | --- |
-| **ECO** | Static backgrounds, no ambient loops, no custom cursor, only short interaction transitions. |
-| **BALANCED** (default) | Moderate atmosphere: varied star twinkle, soft moon and fog motion, flickering mansion windows, antenna-like project motion only while visible, gentle shelf motion, scroll-linked timeline glow and slow armillary orbits. |
-| **CINEMATIC** | Full atmosphere: slow star-field drift, constellation light flow, more star twinkle, aurora, fog and light beams, moving blueprint grids, data links, extra city lights and birds. |
+| **ECO** | Static atmosphere: no ambient keyframes, no custom cursor, no parallax, only short interaction transitions. |
+| **BALANCED** (default) | Lightweight continuous atmosphere: small twinkling/drifting star sparks over the static star map, a breathing moon halo, a static far fog bank plus one small moving fog puff, occasional warm window flicker, subtle constellation line flow and glints, plus desktop-only mouse parallax. Existing project, shelf, timeline and armillary motion runs only while relevant to the viewport. |
+| **CINEMATIC** | Richest atmosphere the device allows: four moving fog layers at different speeds and directions, the full static star map plus more drifting star sparks, halo and moon-disc breathing, aurora and light beams, flowing constellation lines and glints, stronger desktop parallax, plus the existing project, blueprint grid, data link, city light and bird effects. |
 
-`prefers-reduced-motion` always wins over the saved profile: ambient and keyframe animation stop, transitions collapse, the custom cursor is disabled and all content is shown immediately.
+`prefers-reduced-motion` always wins over the saved profile: ambient and keyframe animation stop, parallax and particles are off, transitions collapse, the custom cursor is disabled and the static background and all content are shown immediately.
+
+### Device-adaptive animation engine
+
+The selected profile sets the **maximum** quality. Device hints and observed frame pace can lower it further. Four internal levels are written to `data-anim-quality` on `<html>`, with two deeper LOW sub-tiers written as `data-anim-strain="true"` and `data-anim-minimal="true"`:
+
+| Internal level | Fog | Static SVG stars / drifting sparks | Windows / constellation | Desktop parallax |
+| --- | --- | --- | --- | --- |
+| **ULTRA** | 4 moving layers | 58 / 18 | 4 window lights; line flow 9 s + 4 glints | 100% |
+| **HIGH** | 3 moving layers | 46 / 14 | 4 window lights; line flow 13 s + 4 glints | 78% |
+| **BALANCED** | static far bank + 1 moving puff (30% × 16%) | 32 / 9 | 3 window lights; line flow 19 s + 3 glints | 36% |
+| **LOW** | static far bank + 1 moving puff (18% × 12%, 38 s) | 16 / 5 | 2 window lights; line flow 26 s + 2 glints | Off |
+| **LOW + strain** | static far bank + 1 moving puff (14% × 10%, 52 s) | 16 / 3 | 1 window light; line flow 34 s + 1 glint | Off |
+| **LOW + strain + minimal** | static far bank + 1 moving puff (10% × 7%, 64 s) | 16 / 1 | 1 window light; line flow hidden (static); 1 glint carries constellation activity | Off |
+
+Every tier keeps all five ambient effects: moving fog, twinkling stars, moon breathing glow, occasional window flicker and subtle constellation activity. The deeper tiers use fewer and smaller animated elements and slower cadences instead of removing an effect. In the minimal floor the moon halo still breathes, the moon disc and constellation lines become static, and one tiny glint carries the constellation activity. Aurora and light beams are Cinematic-only and run only at HIGH/ULTRA. Low and Balanced hide the orbit satellite and scroll hint loops.
+
+Profile ceilings are **ECO → LOW**, **BALANCED → BALANCED** and **CINEMATIC → ULTRA**. Reduced motion always selects **LOW** without a probe. A device starts at a level from combined hints (`navigator.deviceMemory`, `navigator.hardwareConcurrency`, viewport size and pixel density, coarse/touch pointer). No single weak hint can force the lowest level; two weak hints or a constrained phone can. Touch caps the level at HIGH for strong flagship phones and tablets, and at BALANCED for other phones, so mobile keeps the atmosphere with fewer particles and fog layers.
+
+After load, a short **1700 ms** `requestAnimationFrame` sample measures frame pace. On very slow devices the burst may last up to **5 seconds** to collect at least **4 frame gaps**; frame gaps up to **1200 ms** are kept, so a 2–5 FPS device is still seen as overloaded. It never runs in ECO, under reduced motion, while the tab is hidden, while the hero is off screen, or while a modal dialog, palette or dream room is open. The probe is a short burst, not a permanent loop. Cadence:
+
+- first sample **1000 ms** after load;
+- **9000 ms** between samples when stable;
+- **1500 ms** after a drop, strain entry or minimal entry while the device is still slow;
+- **4000 ms** after a healthy sample while degraded (to collect the second healthy sample);
+- **15000 ms** once settled at LOW, strain or minimal.
+
+It lowers one level when FPS is below **45** or p95 frame time is above **30 ms** (severe: below **30 FPS** or above **50 ms**). At LOW it enters **strain** on the next slow sample, and enters **minimal** if strain is still slow. Recovery needs two healthy samples (**FPS at least 54**, **p95 at most 24 ms**) and a **12-second cooldown** from the last downgrade. Recovery climbs one step at a time: minimal → strain → LOW → BALANCED → HIGH → ULTRA. Healthy samples never reset the cooldown, which prevents rapid quality oscillation. A resize repositions the window lights but keeps the adaptive cap and sub-tier; the cap and sub-tiers reset only on init, profile change or reduced-motion change.
 
 ## Social links
 
@@ -52,13 +79,17 @@ The footer **Find me elsewhere** panel links to six accounts. Each link opens in
 ## Performance architecture
 
 - **One shared scheduler** (`assets/js/main.js`): a single `requestAnimationFrame` runs only while a job is pending. Scroll updates, pointer coalescing and layout jobs share it, and it pauses when the tab is hidden.
-- **Pointer work is coalesced** to one frame and uses pointer events, not mouse-move storms. Tilt and pointer light run only on fine pointers and never in ECO or reduced motion.
-- **No canvas and no WebGL / Three.js.** Stars, constellations, project environments and illustrations are inline SVG and CSS transforms/opacity.
-- **Ambient loops are gated**: hero twinkle, aurora, fog and beams run only while the hero is visible, in BALANCED or CINEMATIC, with the tab visible and no dialog/menu open. There are no idle rAF loops.
+- **Small animated elements, static large layers**: the full-screen hero artwork, window overlay images, SVG star map, constellation line art and grade all stay static. Ambient motion uses tiny DOM elements placed over them: `.window-light` spans over the mansion windows, `.hero__star-drift i` sparks for twinkle/drift, `.cglint` sparks for constellation glimmers, and a small fog puff over a static gradient bank. This avoids repainting full-screen rasters each frame.
+- **Why it matters here**: profiling in headless Chromium with software rendering showed the JavaScript main thread was not the bottleneck. Animating the full-screen hero image, full-size window overlay images, the whole SVG star layer or whole constellation group collapsed frame pace to roughly 9–27 FPS, while static layers and small elements stayed near 60 FPS. At the minimal floor, renderer main-thread CPU measured about 3–5% on desktop.
+- **Pointer work is coalesced** to one frame and uses pointer events, not mouse-move storms. Tilt and pointer light run only on fine pointers and never in ECO, reduced motion or LOW.
+- **No canvas and no WebGL / Three.js.** Stars, constellations, project environments and illustrations are inline SVG and CSS transforms/opacity. No animation library and no per-frame JavaScript loop for ambient motion.
+- **Ambient animation is CSS-first**: star twinkle/drift, moon halo breathing, fog puffs, window flicker and constellation glimmers/line flow use CSS keyframes on `transform` and `opacity`. No `filter`, `backdrop-filter`, blur or layout-property animation.
+- **Adaptive quality tiers**: four levels (`ultra`, `high`, `balanced`, `low`) plus LOW sub-tiers (`strain`, `minimal`) gate particle count, fog size, window lights, constellation glimmers/flow and parallax through `data-anim-quality`, `data-anim-strain` and `data-anim-minimal`. Lower tiers hide extra layers with `display: none` or `animation: none` instead of leaving hidden work running; off-screen window lights are hidden and do not animate.
+- **Short frame pacing probe**: one 1700 ms rAF burst (up to 5 s on very slow devices to gather at least 4 frame gaps, keeping gaps up to 1200 ms) after load and on the cadence described in **Device-adaptive animation engine**. It never runs while the hero is off screen, the tab is hidden, in ECO, under reduced motion, or with a modal dialog/palette/dream room open.
+- **Parallax is desktop-only and gated**: fine pointer, not ECO/reduced/LOW, hero visible, no modal dialog, no mobile menu. Different layers use different strengths; touch devices, reduced motion, ECO and LOW clear all parallax variables. Hero text has no continuous movement after its staggered entrance.
+- **Ambient loops are gated**: hero twinkle, drift, fog, halo, window flicker and constellation effects run only while the hero is visible, in BALANCED or CINEMATIC, with the tab visible and no modal/menu open. They respect the active quality tier and pause when the hero leaves the viewport or the tab is hidden.
 - **Interaction-only motion**: project, library, logbook and pointer effects animate only while hovered, focused, open or tapped.
-- **Hidden work pauses**: off-screen sections and open dialogs or hidden tabs pause animations through `animation-play-state` and body classes.
-- **Images**: responsive WebP sources with `srcset`/`sizes`, explicit `width`/`height`, below-the-fold `loading="lazy"` and `decoding="async"`. No autoplay video. The new hero image is available at 640 / 960 / 1400 px (9.1 / 16.7 / 28.2 KB).
-- **No expensive continuous effects**: no animated backdrop-filter, blur, large shadows, gradients or layout properties; `will-change` is limited to the custom cursor and a few transform-only layers.
+- **Images**: responsive WebP sources with `srcset`/`sizes`, explicit `width`/`height`, below-the-fold `loading="lazy"` and `decoding="async"`. No autoplay video. The hero image is available at 640 / 960 / 1400 px. No autoplay video and no external requests.
 
 ## Project structure
 
@@ -68,8 +99,15 @@ assets/
   css/styles.css            Tokens, fonts, layout, motion system, responsive and reduced-motion rules
   fonts/                    Self-hosted WOFF2 fonts (5 files)
   img/                      Illustrations, project art, generated hero, favicon
-  js/main.js                Scheduler, motion profiles, interactions, dialogs, palette, Easter eggs
+  js/main.js                Scheduler, motion profiles, adaptive quality, interactions, dialogs, palette, Easter eggs
   js/projects.js            Project dossier copy
+tests/
+  package.json              Test scripts and Playwright devDependency
+  package-lock.json         Exact npm resolution
+  living-homepage.mjs       Playwright browser suite
+  benchmark.mjs             Reproducible adaptive-quality and frame-pace benchmark
+  firefox-smoke.mjs         Firefox cross-browser smoke checks
+  README.md                 How to install and run the tests
 README.md
 .gitignore
 ```
@@ -84,6 +122,22 @@ python3 -m http.server 4173
 
 Then open <http://127.0.0.1:4173/>.
 
+### Run the tests
+
+Playwright is a development-only dependency in `tests/`; the site itself has no dependencies and no build step.
+
+```bash
+cd tests
+npm install
+npx playwright install chromium firefox
+npm test              # Chromium browser suite (370 checks)
+npm run test:firefox  # Firefox smoke checks (38 checks)
+npm run bench         # adaptive quality, frame pace, CPU-throttle and long-session report
+# BENCH_GPU=1 npm run bench   # optional: request the host GPU through ANGLE/OpenGL
+```
+
+If the browsers are already installed, set `PLAYWRIGHT_BROWSERS_PATH` to that folder. All scripts start their own local static server (or use `BASE` when provided). Details and the simulation caveat are in `tests/README.md`.
+
 ## Editing content
 
 - `index.html` — section copy, the four Currently defaults, five shelf notes, six logbook entries and the footer social links. Comments mark the spots to edit. Logbook dates use `<time datetime="YYYY-MM-DD">`.
@@ -93,21 +147,78 @@ Then open <http://127.0.0.1:4173/>.
 
 ## Performance notes and benchmarks
 
-Benchmarks use headless Chromium through Playwright at 1920×1080 plus 320/390/768 viewports. The GPU could not create a GL context during the final measurement (`X_GLXCreateNewContext`), so Chromium fell back to **SwiftShader (software rendering)**. These numbers are software-rendered, not physical-hardware results for the target laptop. Measure again in a normal browser on the actual laptop before drawing hardware conclusions. Scripts live outside the repository (not shipped).
+Two kinds of measurements are reported. All runs used strong synthetic hints (`deviceMemory=8`, `hardwareConcurrency=8`) and waited for the adaptive result before measuring. FPS is the display pace seen by a 2.5-second rAF counter. CPU is renderer main-thread task time from CDP `TaskDuration`; it excludes raster and compositor work in other Chromium processes.
 
-| Measurement (software-rendered, final build) | ECO | BALANCED (default) | CINEMATIC | Reduced motion |
-| --- | --- | --- | --- | --- |
-| Hero FPS / p95 frame | 60.2 / 16.7 ms | 9–11 / 150 ms | 7.8 / 216.6 ms | 60.2 / 16.7 ms |
-| Hero CPU (1 core) / renderer PSS | 3.6% / 188.9 MB | 107–118% / 229 MB | 115.7% / 255.1 MB | 2.7% / ~165 MB |
-| Projects FPS / CPU | 60.2 / 3.6% | 55.7 / 122.4% | 48.9 / 122.9% | 60.2 / ~3% |
-| Logbook FPS / CPU | 60.2 / 3.5% | 60.2 / 123.3% | 59.6 / 93.1% | 60.2 / ~3% |
-| Running animations, idle hero | 0 | 9 | 32 | 0 |
-| rAF calls per second, idle hero/projects | 0 | 0 | 0 | 0 |
-| Viewport FPS 320 / 390 / 768 / 1920 | 60.5 / 60.5 / 60.6 / 60.5 | 60 / 59 / 29.5 / 11.3 | 59.8 / 52.4 / 22.5 / 8.5 | 60.5 across |
-| Overflow at any viewport | none | none | none | none |
-| JS / console errors | 0 | 0 | 0 | 0 |
+### Simulated software rendering
 
-Balanced deliberately keeps full-scene motion light: the heavy star-field drift, constellation light flow, extra twinkles, moving blueprint grid, data links, birds and horizon light pulse are reserved for Cinematic. Project ambient loops run only while the projects section is on screen and stop while a card is hovered, focused or active so the full interactive effect takes over. The hero ambient loops pause when it leaves the viewport or the tab is hidden. ECO has no keyframe animations. Reduced motion disables all keyframes and immediately reveals content.
+These use **headless Chromium through Playwright with SwiftShader software rasterization** on a Linux CPU. They are simulated results, **not** physical-device results. Software rasterization is slow at full-hero compositing, so the adaptive probe correctly downgrades and uses the strain/minimal sub-tiers here. The scripts live in `tests/` and are not loaded by the page.
+
+| Desktop 1440×900 (software-rendered) | ECO | BALANCED | CINEMATIC |
+| --- | --- | --- | --- |
+| Quality, initial → adaptive | low → low | balanced → low + strain + minimal | ultra → low + strain + minimal |
+| Probe report (FPS / p95 frame) | — | 44.1 / 33.4 ms | 44.3 / 33.4 ms |
+| Measured display pace FPS / p95 | 60.8 / 16.7 ms | 59.7 / 16.8 ms | 59.6 / 16.8 ms |
+| Renderer main-thread CPU | 0.7% | 3.3% | 3.6% |
+| Infinite ambient animations on hero | 0 | 5 | 5 |
+| JS errors / console errors | 0 | 0 | 0 |
+
+| Mobile 390×844 DPR 2, touch (software-rendered) | ECO | BALANCED | CINEMATIC |
+| --- | --- | --- | --- |
+| Quality, initial → adaptive | low → low | balanced → balanced | high → high |
+| Probe report (FPS / p95 frame) | — | 60.0 / 16.8 ms | 60.0 / 16.7 ms |
+| Measured display pace FPS / p95 | 60.7 / 16.7 ms | 60.2 / 16.7 ms | 60.2 / 16.7 ms |
+| Renderer main-thread CPU | 0.6% | 7.4% | 8.7% |
+| Infinite ambient animations on hero | 0 | 16 | 29 |
+| JS errors / console errors | 0 | 0 | 0 |
+
+**Reduced motion** (desktop Cinematic + `prefers-reduced-motion: reduce`, software): initial low → final low, 60.5 FPS, 0 ambient animations, 0 errors. The static hero background, moon, halo and all copy remain visible.
+
+**Other viewports (Balanced profile unless noted, software):**
+
+| Viewport | Initial → final | Measured FPS / p95 | Hero ambient animations |
+| --- | --- | --- | --- |
+| 320×700 DPR 2 touch | balanced → balanced | 60.2 / 16.8 ms | 16 |
+| 375×812 DPR 2 touch | balanced → balanced | 60.1 / 16.8 ms | 16 |
+| 768×1024 DPR 2 touch, Cinematic | balanced → low | 60.3 / 16.8 ms | 11 |
+| 1366×768 desktop | balanced → low + strain + minimal | 60.2 / 16.7 ms | 5 |
+| 1920×1080 desktop | balanced → low + strain + minimal | 40.3 / 33.4 ms | 5 |
+
+The 1920×1080 software run still reports p95 above 30 ms at the minimal floor (40.3 FPS average, probe 28.0 / 50 ms). It improves over the strain result before the minimal sub-tier was added, but a full-HD software rasterizer remains a stress case; this is not a claim that every weak GPU holds 60 FPS.
+
+**30-second session (software)** — desktop 1440×900, CINEMATIC profile, through the automatic drop to the minimal floor: JS heap **97.7 MB → 97.7 MB** (0.0 MB growth), DOM **1180 nodes** unchanged, renderer main-thread CPU **3.3%**, horizontal overflow **0**, errors **0**.
+
+**10× CPU throttling (software)** — 480×320 with strong hints and CINEMATIC (starts ULTRA): 10× CDP CPU throttle produced a slow probe (**48.4 FPS / 33.4 ms p95**) and a drop to HIGH. After throttling was removed, two healthy samples restored ULTRA with a probe of **60.0 FPS / 16.7 ms p95**; total cycle time was about 26 seconds.
+
+### Physical laptop GPU and Firefox
+
+**Physical laptop GPU:** tested on the host laptop's **NVIDIA GeForce GTX 1050 3 GB Max-Q** (driver 580.196.11, Linux X11), with headless Chromium requesting the real GPU through ANGLE/OpenGL (`BENCH_GPU=1 npm run bench`; WebGL renderer reported `ANGLE (NVIDIA Corporation, NVIDIA GeForce GTX 1050/PCIe/SSE2, OpenGL 4.5.0)`). These are physical laptop GPU measurements; the mobile cases are responsive/touch emulation on the same laptop, not physical phones.
+
+| Physical laptop GPU (Chromium + ANGLE/OpenGL) | Initial → final | Probe FPS / p95 | Measured FPS / p95 |
+| --- | --- | --- | --- |
+| Desktop 1440×900 BALANCED | balanced → balanced | 60.0 / 16.7 ms | 60.4 / 16.7 ms |
+| Desktop 1440×900 CINEMATIC | ultra → ultra | 60.0 / 16.7 ms | 60.3 / 16.8 ms |
+| Desktop 1440×900 ECO | low → low | — | 60.8 / 16.8 ms |
+| Desktop reduced motion | low → low | — | 60.5 / 16.7 ms |
+| Mobile 390×844 DPR 2 touch, CINEMATIC | high → high | 60.0 / 16.7 ms | 60.2 / 16.8 ms |
+| Mobile 390×844 DPR 2 touch, BALANCED | balanced → balanced | 60.0 / 16.7 ms | 60.4 / 16.8 ms |
+| Tablet 768×1024 DPR 2 touch, CINEMATIC | balanced → balanced | 60.0 / 16.7 ms | 60.3 / 16.7 ms |
+| Desktop 1366×768 BALANCED | balanced → balanced | 60.0 / 16.8 ms | 60.2 / 16.8 ms |
+| Desktop 1920×1080 BALANCED | balanced → balanced | 60.0 / 16.7 ms | 60.4 / 16.7 ms |
+
+On the real GPU, healthy frame pace kept BALANCED at 18 hero animations, CINEMATIC at 39 and mobile CINEMATIC at 29, with no unnecessary downgrade. At 480×320 under 10× CPU throttle, ULTRA dropped to HIGH on a slow probe (51.8 FPS / 33.4 ms p95) and restored to ULTRA after about 26 seconds (60.0 / 16.7 ms). The 30-second CINEMATIC session stayed at ULTRA: heap 97.7 → 97.7 MB (0 growth), 1180 nodes unchanged, renderer main-thread CPU 10.8%, overflow 0, errors 0.
+
+**Firefox:** Playwright Firefox 132 headless on the same Linux runner (software rendering) passed **38 smoke checks**: desktop load and ambient effects, adaptive downgrade from balanced/ultra to the minimal floor, all five ambient effects at the floor, mobile layout without overflow, mobile menu navigation, profile persistence, palette, library, dossier, reduced motion (static, 0 running hero animations), hidden-tab pause, off-screen pause/resume, no console errors and no failed requests. Headless Firefox uses software rendering here, so its FPS is simulated: at the minimal floor it measured **41.9 FPS** after a balanced start (probe 12.1 FPS → minimal) and **39.6 FPS** after a Cinematic start (probe 10.9 FPS → minimal), both above 30 FPS. This Firefox run also exposed a real weakness in the probe: very slow frame gaps were discarded, so an extremely slow renderer could avoid downgrading. The probe now accepts gaps up to 1200 ms and waits up to 5 s to collect at least 4 gaps.
+
+ECO has no keyframe animations. Reduced motion disables all keyframes and immediately reveals a static background. In BALANCED, star twinkle/drift, moon halo, simplified fog, window flicker and subtle constellation glimmers run continuously while the hero is visible. CINEMATIC adds more stars, drift sparks, fog layers, aurora, beams and flowing constellation lines, but never exceeds the device/reduced-motion limit. In the minimal floor, one star, one window light, one constellation glint, one tiny fog puff and the moon halo remain; the constellation lines are static.
+
+## Validation
+
+- **Chromium Playwright suite:** **370 checks passed, 0 failed** via `tests/living-homepage.mjs` (`cd tests && npm test`). It covers static structure and accessibility, the CSS/JS performance audit, no-JS fallback, entrance, all motion profiles, cursor behavior, adaptive starting levels, quality-gated layers (LOW / BALANCED / HIGH / ULTRA / strain / minimal), parallax/touch/reduced motion, visible ambient motion, adaptive downgrade through strain and minimal, lifecycle pauses, interactions, dialogs, palette, dream room, mobile menu, 320/375/390/768/1366/1920 viewports, asset loading, ECO idle rAF, a 30-second session, and 10× CPU throttling with quality downgrade and restoration.
+- **Firefox smoke:** **38 checks passed, 0 failed** via `tests/firefox-smoke.mjs` (`cd tests && npm run test:firefox`), on Playwright Firefox 132 headless.
+- **Benchmarks:** `tests/benchmark.mjs` (`cd tests && npm run bench`) records software-rendered results by default; `BENCH_GPU=1 npm run bench` requests the host GPU and prints the WebGL renderer. It records initial/final quality, probe and measured FPS, renderer main-thread CPU, hero animation counts, heap/node stability and the throttle cycle.
+- **Static checks:** JavaScript syntax checks for `assets/js/main.js`, `assets/js/projects.js`, `tests/living-homepage.mjs`, `tests/benchmark.mjs` and `tests/firefox-smoke.mjs`; CSS brace and parenthesis balance; HTML parse with no duplicate IDs, no missing local asset/anchor references and no root-relative asset paths (all asset URLs are relative, so GitHub Pages under `/arthur-exe/` resolves correctly); `git diff --check` clean. No external HTML/CSS validator was installed.
+- **Visual review:** screenshots in `.backup/art-review/`: `living-{desktop,mobile}-{eco,balanced,cinematic}.png` (initial profile quality, 1850 ms), `living-{desktop,mobile}-adaptive-{low,strain,minimal,reduced}.png` (adaptive tiers and reduced motion), with matching `-preview.jpg` files. Desktop is 1440×900, mobile is 390×844 DPR 2. The tier screenshots were inspected visually, and motion sampling confirmed changing transforms/opacity for star, fog, window light, glint and halo at LOW, strain and minimal, with no visual change under reduced motion.
+- **Not covered:** physical phones or tablets, Safari, real mobile network conditions, Windows/macOS browsers, or physical-device battery/thermal behavior. Software-rendered FPS figures are simulated; the laptop GPU results are physical for the host GPU, while its phone/tablet sizes are emulation.
 
 ## Deployment
 
